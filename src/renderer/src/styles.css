@@ -517,17 +517,74 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--line);
   user-select: text;
 }
-.cal .cal-card-close { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; border-radius: 50%; font-size: 20px; color: var(--text-muted); }
-.cal .cal-card-close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-.cal-card-row { display: flex; gap: 14px; padding-right: 24px; }
-.cal-card-row .sq { width: 14px; height: 14px; border-radius: 4px; flex: none; margin-top: 6px; }
-.cal-card-title { font-size: 18px; line-height: 1.35; word-break: break-word; }
 .cal-card-when { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
-.cal-card-line { display: flex; align-items: center; gap: 8px; margin: 10px 0 0 28px; font-size: 13px; word-break: break-word; }
-.cal-card-line.muted { color: var(--text-muted); }
-.cal-card-line .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .cal-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0 28px; }
 .cal .cal-card-actions .primary { padding: 7px 14px; border-radius: 18px; background: var(--today); color: #fff; }
+
+/* Event card: laid out like Google Calendar's */
+.cal-event-card {
+  padding: 0;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--today) 4%, var(--surface));
+}
+.cal .cal-card-tools { display: flex; justify-content: flex-end; gap: 2px; padding: 8px 10px 0; flex: none; }
+.cal .cal-card-iconbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--text-muted); padding: 0; }
+.cal .cal-card-iconbtn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.cal-card-body { overflow: auto; min-height: 0; padding: 0 12px 18px 0; }
+.cal-card-row { display: flex; align-items: flex-start; margin-top: 16px; }
+.cal-card-row:first-child { margin-top: 0; }
+.cal-card-gutter { width: 60px; flex: none; display: flex; justify-content: center; padding-top: 1px; color: var(--text-muted); }
+.cal-card-gutter .sq { width: 16px; height: 16px; border-radius: 4px; margin-top: 8px; }
+.cal-card-icon { display: block; flex: none; }
+.cal-card-main { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; word-break: break-word; }
+.cal-card-side { flex: none; margin: -8px 0 0 8px; }
+.cal-event-card .cal-card-title { font-size: 22px; line-height: 30px; }
+.cal-event-card .cal-card-when { color: var(--text); font-size: 14px; margin-top: 2px; }
+.cal-card-sub { color: var(--text-muted); font-size: 12.5px; line-height: 18px; }
+.cal .cal-card-link { padding: 0; color: var(--today); font-size: 15px; font-weight: 500; text-align: left; }
+.cal .cal-card-link:hover, .cal .cal-card-plain:hover { text-decoration: underline; background: none; }
+.cal .cal-card-plain { padding: 0; color: var(--text); font-size: 14px; text-align: left; }
+.cal-card-guests { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.cal-card-guest { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cal-card-guest-avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 500; flex: none; }
+.cal-card-guest-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--today) 4%, var(--surface));
+  box-sizing: border-box;
+}
+.cal-card-guest-badge.accepted { background: #ceead6; color: #137333; }
+.cal-card-guest-badge.declined { background: #fad2cf; color: #c5221f; }
+.cal-card-guest-badge.tentative { background: #e8eaed; color: #3c4043; }
+.cal-card-guest-text { display: flex; flex-direction: column; min-width: 0; }
+.cal-card-guest-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-card-guest-name.declined { color: var(--text-muted); }
+.cal-card-guest-sub { color: var(--text-muted); font-size: 12px; line-height: 16px; }
+.cal-card-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 20px;
+  background: color-mix(in srgb, var(--today) 7%, var(--surface));
+  font-size: 15px;
+}
+.cal-card-footer .muted { color: var(--text-muted); font-size: 13px; }
+.cal-card-footer .cal-rsvp { margin-left: auto; display: flex; gap: 8px; }
+.cal .cal-rsvp button { border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 18px; padding: 6px 20px; font-size: 14px; font-weight: 500; }
+.cal .cal-rsvp button:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.cal .cal-rsvp button.on { background: color-mix(in srgb, var(--today) 18%, transparent); border-color: transparent; }
+.cal-event-card .cal-card-meeting { margin: 16px 0 0 20px; }
 
 /* Spaces */
 .space-tile {
@@ -738,14 +795,6 @@ html.space-panel-page, html.space-panel-page body { background: transparent; }
 
 /* Calendar editing */
 .cal .cal-create { margin-left: 4px; font-weight: 600; }
-.cal .cal-card-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }
-.cal .cal-card-tools button { width: 28px; height: 28px; border-radius: 50%; font-size: 14px; }
-.cal .cal-card-tools button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-.cal .cal-card-tools .cal-card-close { position: static; font-size: 20px; }
-.cal-card-row { padding-right: 84px; }
-.cal-rsvp { gap: 6px; }
-.cal .cal-rsvp button { border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; font-size: 12.5px; }
-.cal .cal-rsvp button.on { background: color-mix(in srgb, var(--today) 16%, transparent); border-color: var(--today); font-weight: 600; }
 .cal-quick { display: flex; flex-direction: column; gap: 8px; }
 .cal-quick-title, .cal-editor-title {
   font: inherit;

@@ -1,5 +1,5 @@
 import { joinLinkOf } from '../../shared/meetings';
-import type { CalEvent } from '../../shared/types';
+import type { CalEvent, CalGuest, CalPhone, CalReminder } from '../../shared/types';
 import { t } from '../../shared/i18n';
 
 type Obj = Record<string, unknown>;
@@ -47,6 +47,87 @@ export function meetUrlOf(item: Obj): string | undefined {
     }
   }
   return undefined;
+}
+
+const RESPONSES = new Set<CalGuest['response']>(['accepted', 'declined', 'tentative', 'needsAction']);
+const MAX_GUESTS = 200;
+
+/** The guest list, organiser first, then in Google's order; resources (rooms) left out. */
+export function guestsOf(item: Obj): CalGuest[] | undefined {
+  if (!Array.isArray(item.attendees)) return undefined;
+  const out: CalGuest[] = [];
+  for (const a of item.attendees) {
+    if (!isObj(a) || a.resource === true) continue;
+    const email = str(a.email);
+    if (!email) continue;
+    const g: CalGuest = { email, response: RESPONSES.has(a.responseStatus as CalGuest['response']) ? (a.responseStatus as CalGuest['response']) : 'needsAction' };
+    const name = str(a.displayName)?.trim();
+    if (name) g.name = name;
+    if (a.organizer === true) g.organizer = true;
+    if (a.self === true) g.self = true;
+    if (a.optional === true) g.optional = true;
+    out.push(g);
+    if (out.length >= MAX_GUESTS) break;
+  }
+  out.sort((a, b) => Number(!!b.organizer) - Number(!!a.organizer));
+  return out.length ? out : undefined;
+}
+
+/** "3413007362948" → "341 300 736 2948" (Google's grouping). */
+export function formatPin(pin: string): string {
+  const groups = pin.match(/.{1,3}/g) ?? [];
+  if (groups.length > 1 && groups[groups.length - 1]!.length === 1) groups.splice(-2, 2, groups[groups.length - 2]! + groups[groups.length - 1]!);
+  return groups.join(' ');
+}
+
+function entryPoints(item: Obj): Obj[] {
+  const conf = item.conferenceData;
+  return isObj(conf) && Array.isArray(conf.entryPoints) ? conf.entryPoints.filter(isObj) : [];
+}
+
+export function phoneOf(item: Obj): CalPhone | undefined {
+  for (const p of entryPoints(item)) {
+    if (p.entryPointType !== 'phone') continue;
+    const uri = str(p.uri);
+    if (!uri || !/^tel:\+?[\d\-\s().]+$/.test(uri)) continue;
+    const phone: CalPhone = { number: str(p.label) ?? uri.slice(4), uri };
+    const pin = str(p.pin) ?? str(p.accessCode) ?? str(p.passcode);
+    if (pin && /^\d+$/.test(pin)) phone.pin = formatPin(pin);
+    const region = str(p.regionCode);
+    if (region && /^[A-Z]{2}$/.test(region)) phone.region = region;
+    return phone;
+  }
+  return undefined;
+}
+
+export function morePhonesUrlOf(item: Obj): string | undefined {
+  for (const p of entryPoints(item)) {
+    if (p.entryPointType !== 'more') continue;
+    const uri = str(p.uri);
+    try {
+      if (uri && new URL(uri).protocol === 'https:') return uri;
+    } catch {
+      // not a URL
+    }
+  }
+  return undefined;
+}
+
+function reminderList(v: unknown): CalReminder[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter(isObj)
+    .filter((r) => typeof r.minutes === 'number' && r.minutes >= 0 && (r.method === 'popup' || r.method === 'email'))
+    .map((r) => ({ minutes: r.minutes as number, method: r.method as CalReminder['method'] }))
+    .sort((a, b) => a.minutes - b.minutes);
+}
+
+/** The event's own reminders, or the calendar's defaults when it uses them. */
+export function remindersOf(item: Obj, defaults: unknown): CalReminder[] | undefined {
+  const r = item.reminders;
+  if (!isObj(r)) return undefined;
+  const list = r.useDefault === true ? reminderList(defaults) : reminderList(r.overrides);
+  return list.length ? list : undefined;
 }
 
 /** Google's htmlLink (www.google.com/calendar/event?eid=…) moved to calendar.google.com. */
@@ -122,6 +203,8 @@ export function normalizeEvents(
   items: unknown[],
   accountId: string,
   calendar: { id: string; accessRole: string } = { id: 'primary', accessRole: 'reader' },
+  /** The calendar's `defaultReminders`, from the events list. */
+  defaultReminders?: unknown,
 ): CalEvent[] {
   const writable = WRITABLE_ROLES.has(calendar.accessRole);
   const out: CalEvent[] = [];
@@ -157,6 +240,14 @@ export function normalizeEvents(
     if (meetUrl) event.meetUrl = meetUrl;
     const join = joinLinkOf(item);
     if (join) event.join = join;
+    const guests = guestsOf(item);
+    if (guests) event.guests = guests;
+    const phone = phoneOf(item);
+    if (phone) event.phone = phone;
+    const morePhonesUrl = morePhonesUrlOf(item);
+    if (morePhonesUrl) event.morePhonesUrl = morePhonesUrl;
+    const reminders = remindersOf(item, defaultReminders);
+    if (reminders) event.reminders = reminders;
     out.push(event);
   }
   return out;

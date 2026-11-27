@@ -98,7 +98,7 @@ export function createCalendarFetcher(io: FetcherIO, opts: { timeoutMs?: number 
       if (res.status === 401) throw new Outcome('signed-out');
       if (res.status !== 200) throw new Outcome('error');
       const body = await json(res);
-      out.push(...normalizeEvents(itemsOf(body), accountId, calendar));
+      out.push(...normalizeEvents(itemsOf(body), accountId, calendar, body.defaultReminders));
       token = typeof body.nextPageToken === 'string' && body.nextPageToken ? body.nextPageToken : undefined;
       if (!token) break;
     }

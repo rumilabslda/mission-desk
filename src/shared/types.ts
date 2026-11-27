@@ -156,6 +156,38 @@ export interface CalEvent {
   invited: boolean;
   /** Shown as "free" in Google (transparent): doesn't block time. */
   free?: boolean;
+  /** The guest list, organiser first, as Google's event card shows it. */
+  guests?: CalGuest[];
+  /** The call's dial-in number (Meet's "Join by phone"). */
+  phone?: CalPhone;
+  /** Google's page with the other countries' numbers (https://tel.meet/…). */
+  morePhonesUrl?: string;
+  /** Reminders, resolved from the calendar's defaults when the event uses them. */
+  reminders?: CalReminder[];
+}
+
+export interface CalGuest {
+  email: string;
+  name?: string;
+  response: 'accepted' | 'declined' | 'tentative' | 'needsAction';
+  organizer?: true;
+  self?: true;
+  optional?: true;
+}
+
+export interface CalPhone {
+  /** As Google labels it: "+351 21 121 1620". */
+  number: string;
+  /** tel: link. */
+  uri: string;
+  pin?: string;
+  /** ISO country: "PT". */
+  region?: string;
+}
+
+export interface CalReminder {
+  minutes: number;
+  method: 'popup' | 'email';
 }
 
 export interface AccountCalendarStatus {

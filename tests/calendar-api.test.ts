@@ -128,9 +128,10 @@ describe('normalize', () => {
     expect(out[0].title).toBe('(No title)');
   });
 
-  test('only safe fields reach the UI', () => {
-    const [e] = normalizeEvents([timed({ description: '<b>secret</b>', attendees: [{ email: 'x@y' }] })], 'a');
-    expect(Object.keys(e).sort()).toEqual(['accountId', 'allDay', 'calendarId', 'editable', 'end', 'eventId', 'id', 'invited', 'recurring', 'response', 'start', 'title']);
+  test('only known fields reach the UI (the raw item never does)', () => {
+    const [e] = normalizeEvents([timed({ description: '<b>secret</b>', attendees: [{ email: 'x@y', comment: 'private' }], extendedProperties: { private: { k: 'v' } } })], 'a');
+    expect(Object.keys(e).sort()).toEqual(['accountId', 'allDay', 'calendarId', 'editable', 'end', 'eventId', 'guests', 'id', 'invited', 'recurring', 'response', 'start', 'title']);
+    expect(e.guests).toEqual([{ email: 'x@y', response: 'needsAction' }]);
   });
 
   test('meetUrlOf uses hangoutLink, then a Meet video entry point', () => {
@@ -213,4 +214,60 @@ test('events shown as free in Google (transparent) are marked free', () => {
   const base = { id: 'f', summary: 'Holiday', start: { date: '2026-11-18' }, end: { date: '2026-11-19' } };
   expect(normalizeEvents([{ ...base, transparency: 'transparent' }], 'a')[0].free).toBe(true);
   expect(normalizeEvents([base], 'a')[0].free).toBeUndefined();
+});
+
+describe('event card details', () => {
+  const base = { id: 'd', summary: 'Product approach', start: { dateTime: '2026-11-27T14:00:00Z' }, end: { dateTime: '2026-11-27T15:00:00Z' } };
+
+  test('guests come organiser first, without rooms, with their replies', () => {
+    const [e] = normalizeEvents(
+      [
+        {
+          ...base,
+          attendees: [
+            { email: 'me@x.com', self: true, responseStatus: 'accepted' },
+            { email: 'room@resource.calendar.google.com', resource: true, responseStatus: 'accepted' },
+            { email: 'bruno@x.com', displayName: 'Bruno', organizer: true, responseStatus: 'accepted' },
+            { email: 'jo@x.com', optional: true, responseStatus: 'weird' },
+          ],
+        },
+      ],
+      'a',
+    );
+    expect(e.guests).toEqual([
+      { email: 'bruno@x.com', name: 'Bruno', organizer: true, response: 'accepted' },
+      { email: 'me@x.com', self: true, response: 'accepted' },
+      { email: 'jo@x.com', optional: true, response: 'needsAction' },
+    ]);
+    expect(normalizeEvents([base], 'a')[0].guests).toBeUndefined();
+  });
+
+  test('the dial-in number and the more-numbers page come from the conference', () => {
+    const conferenceData = {
+      entryPoints: [
+        { entryPointType: 'video', uri: 'https://meet.google.com/zgh-mfha-rzp' },
+        { entryPointType: 'phone', uri: 'tel:+351-21-121-1620', label: '+351 21 121 1620', pin: '3413007362948', regionCode: 'PT' },
+        { entryPointType: 'more', uri: 'https://tel.meet/zgh-mfha-rzp?pin=3413007362948' },
+      ],
+    };
+    const [e] = normalizeEvents([{ ...base, conferenceData }], 'a');
+    expect(e.phone).toEqual({ number: '+351 21 121 1620', uri: 'tel:+351-21-121-1620', pin: '341 300 736 2948', region: 'PT' });
+    expect(e.morePhonesUrl).toBe('https://tel.meet/zgh-mfha-rzp?pin=3413007362948');
+  });
+
+  test('a phone entry that is not a tel: link is dropped', () => {
+    const conferenceData = { entryPoints: [{ entryPointType: 'phone', uri: 'javascript:alert(1)', label: 'x' }] };
+    expect(normalizeEvents([{ ...base, conferenceData }], 'a')[0].phone).toBeUndefined();
+  });
+
+  test('reminders use the calendar defaults when the event does', () => {
+    const defaults = [{ method: 'popup', minutes: 10 }];
+    expect(normalizeEvents([{ ...base, reminders: { useDefault: true } }], 'a', undefined, defaults)[0].reminders).toEqual([{ method: 'popup', minutes: 10 }]);
+    const own = { useDefault: false, overrides: [{ method: 'email', minutes: 1440 }, { method: 'popup', minutes: 30 }] };
+    expect(normalizeEvents([{ ...base, reminders: own }], 'a', undefined, defaults)[0].reminders).toEqual([
+      { method: 'popup', minutes: 30 },
+      { method: 'email', minutes: 1440 },
+    ]);
+    expect(normalizeEvents([{ ...base, reminders: { useDefault: false } }], 'a')[0].reminders).toBeUndefined();
+  });
 });
