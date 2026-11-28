@@ -162,6 +162,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Derzeit kann nicht nach einer neuen Version gesucht werden. Versuche es später erneut.',
   'main.updates.downloadFailed': 'Das Update konnte nicht geladen werden. Versuche es gleich noch einmal.',
   'main.updates.installFailed': 'Das Update konnte nicht installiert werden. Lade die neue Version stattdessen von der Website.',
+  'main.updates.cantUpdate': 'Diese Kopie von Mission Desk kann sich nicht selbst aktualisieren. Lade die neueste Version von der Website.',
 
   // Other windows and pages.
   'main.popup.signIn': 'Anmelden',

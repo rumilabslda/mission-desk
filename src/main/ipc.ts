@@ -187,6 +187,7 @@ export function registerIpc(win: BrowserWindow, controller: AppController): void
   });
   on(IPC.checkForUpdates, () => controller.checkForUpdates());
   on(IPC.installUpdate, () => controller.installUpdate());
+  on(IPC.closeUpdateBanner, () => controller.closeUpdateBanner());
   on(IPC.setAutoUpdate, (on) => typeof on === 'boolean' && controller.setAutoUpdate(on));
   on(IPC.todoAdd, (text, tag) => {
     const t = parseTodoTag(tag);

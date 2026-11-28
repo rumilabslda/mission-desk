@@ -162,6 +162,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Impossibile verificare la presenza di una nuova versione ora. Riprova più tardi.',
   'main.updates.downloadFailed': 'Impossibile scaricare l’aggiornamento. Riprova tra poco.',
   'main.updates.installFailed': 'Impossibile installare l’aggiornamento. Scarica la nuova versione dal sito web.',
+  'main.updates.cantUpdate': 'Questa copia di Mission Desk non può aggiornarsi da sola. Scarica l’ultima versione dal sito web.',
 
   // Other windows and pages.
   'main.popup.signIn': 'Accedi',

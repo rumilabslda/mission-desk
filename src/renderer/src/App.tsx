@@ -7,6 +7,7 @@ import { CalendarView } from './calendar/CalendarView';
 import { SettingsView } from './SettingsView';
 import { TodayView } from './TodayView';
 import { ClaudeBanner } from './ClaudeBanner';
+import { UpdateBanner } from './UpdateBanner';
 import { ConnectClaudeDialog } from './ConnectClaudeDialog';
 import { GoogleTabStrip } from './GoogleTabStrip';
 import { Sidebar } from './Sidebar';
@@ -19,7 +20,7 @@ import { MAX_MEMORY_NOTES } from '../../shared/assistant';
 import type { MeetingEndedInfo } from '../../shared/meeting';
 import { t } from './i18n';
 
-const EMPTY: UiSnapshot = { accounts: [], activeAccountId: null, googleTabs: {}, claude: { enabled: false, acting: [] }, calendarOpen: false, settingsOpen: false, todayOpen: false, openOnToday: true, messages: [], messagePreviews: true, linksInApp: true, chromeProfiles: [], linkProfiles: {}, userName: '', messageSources: [], update: { mode: 'off', auto: true, state: { kind: 'idle' } }, todos: [], weekStartSetting: 'auto', language: 'system', meetingsOpen: false, meetings: { list: [], live: null, asking: null, barMode: null, localeInstall: null, settings: {}, spaces: {}, engines: [] }, calendarHidden: [], weekStart: 1, spaces: [], sidebarStyle: 'sections', assistant: { open: false, width: 380, model: 'default', effort: 'medium', button: true, mode: 'space', scope: 'all', scopes: [], conversationId: null, conversations: [], working: false, engine: 'claude', configs: {}, memory: {}, skills: [], skillsActive: {}, connections: [] }, settingsSection: null, setupOpen: false };
+const EMPTY: UiSnapshot = { accounts: [], activeAccountId: null, googleTabs: {}, claude: { enabled: false, acting: [] }, calendarOpen: false, settingsOpen: false, todayOpen: false, openOnToday: true, messages: [], messagePreviews: true, linksInApp: true, chromeProfiles: [], linkProfiles: {}, userName: '', messageSources: [], update: { mode: 'off', auto: true, state: { kind: 'idle' }, banner: false }, todos: [], weekStartSetting: 'auto', language: 'system', meetingsOpen: false, meetings: { list: [], live: null, asking: null, barMode: null, localeInstall: null, settings: {}, spaces: {}, engines: [] }, calendarHidden: [], weekStart: 1, spaces: [], sidebarStyle: 'sections', assistant: { open: false, width: 380, model: 'default', effort: 'medium', button: true, mode: 'space', scope: 'all', scopes: [], conversationId: null, conversations: [], working: false, engine: 'claude', configs: {}, memory: {}, skills: [], skillsActive: {}, connections: [] }, settingsSection: null, setupOpen: false };
 
 /** A scope's name for the memory window: the space, "No space" or "All spaces". */
 function memoryScopeName(snap: UiSnapshot, scope: string): string {
@@ -75,6 +76,9 @@ export function App(): React.JSX.Element {
       <div className="app-shell" inert={snap.setupOpen || undefined}>
         <Sidebar snapshot={snap} onAdd={() => setDialog({ mode: 'add' })} onCreateSpace={(ids) => setSpaceName({ mode: 'create', accountIds: ids })} />
         <main className="content">
+          <UpdateBanner snapshot={snap} />
+          {/* Under the update banner: the full-page views below fill this, not the whole window. */}
+          <div className="content-body">
           <ClaudeBanner snapshot={snap} />
           <GoogleTabStrip snapshot={snap} />
           {snap.settingsOpen ? <SettingsView snapshot={snap} /> : snap.meetingsOpen ? <MeetingsView key={`${snap.meetingsFocus?.scope}|${snap.meetingsFocus?.id}`} snapshot={snap} /> : snap.todayOpen && snap.accounts.length > 0 ? <TodayView snapshot={snap} /> : snap.calendarOpen && <CalendarView snapshot={snap} />}
@@ -90,6 +94,7 @@ export function App(): React.JSX.Element {
               </button>
             </div>
           )}
+          </div>
         </main>
       </div>
       {snap.setupOpen && (

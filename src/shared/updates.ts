@@ -1,3 +1,4 @@
+import { SITE } from './about';
 import { type MessageKey, t } from './i18n';
 
 /** Updates come from Mission Desk's GitHub releases (electron-updater); no server of our own. */
@@ -34,6 +35,9 @@ const CHECK_FAILED: MessageKey = 'main.updates.checkFailed';
 const CHECK_FAILED_OTHER: MessageKey = 'main.updates.checkFailedOther';
 const DOWNLOAD_FAILED: MessageKey = 'main.updates.downloadFailed';
 const INSTALL_FAILED: MessageKey = 'main.updates.installFailed';
+const CANT_UPDATE: MessageKey = 'main.updates.cantUpdate';
+/** This copy can never update itself: built locally (no app-update.yml) or not signed as the releases are. */
+const CANT_UPDATE_RE = /app-update\.yml|code ?signature|not signed|designated requirement/i;
 const NETWORK = /net::|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|offline|network|socket hang up/i;
 
 export function nextUpdateState(s: UpdateState, e: UpdateEvent, mode: UpdateMode): UpdateState {
@@ -55,9 +59,31 @@ export function nextUpdateState(s: UpdateState, e: UpdateEvent, mode: UpdateMode
       return { kind: 'ready', version: e.version };
     case 'error':
       if (s.kind === 'error' || s.kind === 'available') return s; // reported twice, or a .deb that already knows
+      // macOS checks the downloaded copy's signature before it counts as downloaded.
+      if (CANT_UPDATE_RE.test(e.message)) return { kind: 'error', message: t(CANT_UPDATE) };
       if (s.kind === 'downloading') return { kind: 'error', message: t(DOWNLOAD_FAILED) };
-      // A check in the background that fails (offline, say) stays quiet; one the user asked for says so.
-      if (!(s.kind === 'checking' && s.manual)) return { kind: 'idle' };
-      return { kind: 'error', message: t(NETWORK.test(e.message) ? CHECK_FAILED : CHECK_FAILED_OTHER) };
+      if (s.kind === 'checking' && s.manual) return { kind: 'error', message: t(NETWORK.test(e.message) ? CHECK_FAILED : CHECK_FAILED_OTHER) };
+      // A check in the background that fails offline stays quiet (the next one will do); any other failure
+      // is shown, or a copy that can't update stays on its version without anyone knowing.
+      return NETWORK.test(e.message) ? { kind: 'idle' } : { kind: 'error', message: t(CHECK_FAILED_OTHER) };
+  }
+}
+
+/** Where to get the latest version by hand. */
+export const DOWNLOAD_URL = `${SITE}/#download`;
+
+/**
+ * What the banner above the pages says, as a key that changes when there's something new to say
+ * (closing the banner hides that key only). null: nothing to say.
+ */
+export function bannerKey(s: UpdateState): string | null {
+  switch (s.kind) {
+    case 'ready':
+    case 'available':
+      return `${s.kind}:${s.version}`;
+    case 'error':
+      return `error:${s.message}`;
+    default:
+      return null;
   }
 }

@@ -18,6 +18,11 @@ export const app = {
   'app.sidebar.quickActionsTitle': 'Quick actions: Meet link, event, to-do, assistant',
   'app.sidebar.updateReadyTitle': 'Mission Desk {version} is ready: restart to update',
   'app.sidebar.updateReadyLabel': 'Settings. Mission Desk {version} is ready to install',
+  'app.updateBanner.ready': 'Mission Desk {version} is ready.',
+  'app.updateBanner.restart': 'Restart now',
+  'app.updateBanner.available': 'Mission Desk {version} is available.',
+  'app.updateBanner.download': 'Download',
+  'app.updateBanner.close': 'Close',
   'app.sidebar.add': 'Add an app or a space',
   'app.sidebar.unread': 'Unread messages',
 

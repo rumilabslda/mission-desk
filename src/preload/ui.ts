@@ -64,6 +64,7 @@ const api: UiApi = {
   setUserName: (name) => ipcRenderer.send(IPC.setUserName, name),
   checkForUpdates: () => ipcRenderer.send(IPC.checkForUpdates),
   installUpdate: () => ipcRenderer.send(IPC.installUpdate),
+  closeUpdateBanner: () => ipcRenderer.send(IPC.closeUpdateBanner),
   setAutoUpdate: (on) => ipcRenderer.send(IPC.setAutoUpdate, on),
   todoAdd: (text, tag) => ipcRenderer.send(IPC.todoAdd, text, tag),
   todoUpdate: (id, patch) => ipcRenderer.send(IPC.todoUpdate, id, patch),

@@ -51,7 +51,8 @@ export interface UiSnapshot {
   /** Accounts that sent a notification this session (their apps' notifications are on). */
   messageSources: string[];
   /** New versions: how this copy updates, the background-check setting, and where it stands. */
-  update: { mode: UpdateMode; auto: boolean; state: UpdateState };
+  /** `banner`: the banner above the pages is on screen (there's something to say and it wasn't closed). */
+  update: { mode: UpdateMode; auto: boolean; state: UpdateState; banner: boolean };
   todos: Todo[];
   /** The Settings page is on screen (no account page is). */
   settingsOpen: boolean;
@@ -225,6 +226,8 @@ export interface UiApi {
   setUserName(name: string): void;
   checkForUpdates(): void;
   installUpdate(): void;
+  /** Hides the update banner until it has something new to say. */
+  closeUpdateBanner(): void;
   setAutoUpdate(on: boolean): void;
   todoAdd(text: string, tag?: Todo['tag']): void;
   todoUpdate(id: string, patch: { text?: string; done?: boolean; tag?: Todo['tag'] | null }): void;
@@ -444,6 +447,7 @@ export const IPC = {
   setUserName: 'ui:set-user-name',
   checkForUpdates: 'ui:check-for-updates',
   installUpdate: 'ui:install-update',
+  closeUpdateBanner: 'ui:close-update-banner',
   setAutoUpdate: 'ui:set-auto-update',
   todoAdd: 'ui:todo-add',
   todoUpdate: 'ui:todo-update',

@@ -18,6 +18,11 @@ export const app: Translation<typeof en> = {
   'app.sidebar.quickActionsTitle': 'Ações rápidas: link do Meet, evento, tarefa, assistente',
   'app.sidebar.updateReadyTitle': 'O Mission Desk {version} está pronto: reinicie para atualizar',
   'app.sidebar.updateReadyLabel': 'Ajustes. O Mission Desk {version} está pronto para instalar',
+  'app.updateBanner.ready': 'O Mission Desk {version} está pronto.',
+  'app.updateBanner.restart': 'Reiniciar agora',
+  'app.updateBanner.available': 'O Mission Desk {version} está disponível.',
+  'app.updateBanner.download': 'Baixar',
+  'app.updateBanner.close': 'Fechar',
   'app.sidebar.add': 'Adicionar um app ou um espaço',
   'app.sidebar.unread': 'Mensagens não lidas',
 

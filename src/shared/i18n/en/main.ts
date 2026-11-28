@@ -162,6 +162,7 @@ export const main = {
   'main.updates.checkFailedOther': 'Couldn’t check for a new version right now. Try again later.',
   'main.updates.downloadFailed': 'The update couldn’t be downloaded. Try again in a moment.',
   'main.updates.installFailed': 'The update couldn’t be installed. Download the new version from the website instead.',
+  'main.updates.cantUpdate': 'This copy of Mission Desk can’t update itself. Download the latest version from the website.',
 
   // Other windows and pages.
   'main.popup.signIn': 'Sign in',

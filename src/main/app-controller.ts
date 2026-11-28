@@ -27,7 +27,7 @@ import { createConnectionFlows } from './assistant/connection-flows';
 import { BUILTIN, connectionEnv, type ConnectionInfo, type ConnectionKind, connectionTarget, type ConnectionTarget, isBuiltinId, parseAuthInfo } from '../shared/connections';
 import { DEFAULT_ACTIONS, type EngineId, type EngineStatus, type Meeting, type MeetingAction, type MeetingMode, type MeetingEndedInfo, meetingLocale, type MeetingGlobalSettings, type SpaceMeetingSettings, spaceMeetingSettings } from '../shared/meeting';
 import { type LanguageSetting, type Locale, type MessageKey, resolveLocale, setLocale, t } from '../shared/i18n';
-import { updateMode } from '../shared/updates';
+import { bannerKey, updateMode, type UpdateState } from '../shared/updates';
 import { addMessage, closeMessage, type Feed, messageViews, removeMessage, trimToUnread } from '../shared/messages';
 import { gmailOpenCode, mailKey, mailLines, mergeMail } from './mail/gmail-feed';
 import { createGmailMail } from './mail/gmail-mail';
@@ -38,7 +38,7 @@ import { createCodexSession } from './assistant/codex-session';
 import { createSecrets } from './assistant/secrets';
 import type { AccountView, AppInfo, ClaudeConnectInfo, GoogleTab, NewAccountInput, UiSnapshot } from '../shared/ipc';
 import { IPC } from '../shared/ipc';
-import { CLAUDE_BANNER_HEIGHT } from '../shared/layout';
+import { CLAUDE_BANNER_HEIGHT, UPDATE_BANNER_HEIGHT } from '../shared/layout';
 import { type Account, type Todo, type CalendarData, type CalendarRange, type EditableEvent, type EventDraft, type Reply, type SendUpdates, type WritableCalendar, type WriteError, type WriteResult, type WriteScope, type SubApp, type ViewKind, kindToSubApp, subAppToKind } from '../shared/types';
 import { effectiveWeekStart, weekStartFrom } from '../shared/week-start';
 import type { DialAction } from '../shared/quick';
@@ -162,6 +162,7 @@ export interface AppController {
   /** Brings the window forward on Settings → About (where updates are). */
   showUpdates(): void;
   installUpdate(): void;
+  closeUpdateBanner(): void;
   setAutoUpdate(on: boolean): void;
   todoAdd(text: string, tag?: Todo['tag']): void;
   todoUpdate(id: string, patch: { text?: string; done?: boolean; tag?: Todo['tag'] | null }): void;
@@ -478,6 +479,9 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     },
   });
 
+  // The update banner above the pages (a new version, or an update that failed), and the one the user closed.
+  let updateBanner = false;
+  let updateBannerClosed: string | null = null;
   const viewManager: ViewManager = createViewManager(win, {
     registry,
     preloadPath,
@@ -511,7 +515,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         push();
       });
     },
-    topInset: (accountId) => (claude.acting().includes(accountId) ? CLAUDE_BANNER_HEIGHT : 0),
+    topInset: (accountId) => (claude.acting().includes(accountId) ? CLAUDE_BANNER_HEIGHT : 0) + (updateBanner ? UPDATE_BANNER_HEIGHT : 0),
   });
 
   // --- Claude control (MCP) ---------------------------------------------------
@@ -575,9 +579,18 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         updateNotice.on('click', () => controller.showUpdates());
         updateNotice.show();
       }
+      refreshUpdateBanner(st);
       push();
     },
   });
+  /** The pages move down to make room for the banner, and back. */
+  function refreshUpdateBanner(st: UpdateState): void {
+    const key = bannerKey(st);
+    const on = key !== null && key !== updateBannerClosed;
+    if (on === updateBanner) return;
+    updateBanner = on;
+    viewManager.layout();
+  }
 
   // Home's message list (memory only), the unread counts it was last trimmed against, and the
   // accounts that sent a notification this session (Home's hint about mail notifications).
@@ -2093,7 +2106,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       ),
       userName: s.userName ?? '',
       messageSources: [...notified, ...mailAccounts().filter((a) => gmail.working(a.id)).map((a) => a.id)],
-      update: { mode: updateMode(process.platform, process.env, app.isPackaged), auto: s.autoUpdate !== false, state: updates.state() },
+      update: { mode: updateMode(process.platform, process.env, app.isPackaged), auto: s.autoUpdate !== false, state: updates.state(), banner: updateBanner },
       todos: todos.list(),
       weekStartSetting: s.weekStart ?? 'auto',
       language: s.language ?? 'system',
@@ -2939,6 +2952,12 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
 
     installUpdate() {
       updates.install();
+    },
+
+    closeUpdateBanner() {
+      updateBannerClosed = bannerKey(updates.state());
+      refreshUpdateBanner(updates.state());
+      push();
     },
 
     setAutoUpdate(on) {

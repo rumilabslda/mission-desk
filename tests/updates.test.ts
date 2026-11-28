@@ -1,4 +1,4 @@
-import { nextUpdateState, updateMode, type UpdateState } from '../src/shared/updates';
+import { bannerKey, nextUpdateState, updateMode, type UpdateState } from '../src/shared/updates';
 
 describe('how Mission Desk updates itself', () => {
   test('installed apps update themselves; a .deb only says a new version exists; a dev build never checks', () => {
@@ -27,7 +27,7 @@ describe('how Mission Desk updates itself', () => {
     expect(nextUpdateState(idle, { type: 'available', version: '1.1.0' }, 'notify')).toEqual({ kind: 'available', version: '1.1.0' });
   });
 
-  test('up to date, and errors: shown only after a check the user asked for', () => {
+  test('up to date, and network errors: shown only after a check the user asked for', () => {
     const asked = nextUpdateState(idle, { type: 'checking', manual: true }, 'auto');
     expect(nextUpdateState(asked, { type: 'none' }, 'auto')).toEqual({ kind: 'none' });
     expect(nextUpdateState(asked, { type: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' }, 'auto')).toEqual({ kind: 'error', message: 'Couldn’t reach GitHub to check. Check your connection and try again.' });
@@ -73,4 +73,36 @@ describe('after the review', () => {
     const s = nextUpdateState(available, { type: 'checking', manual: false }, 'notify');
     expect(nextUpdateState(s, { type: 'error', message: 'offline' }, 'notify')).toEqual(available);
   });
+});
+
+describe('failures nobody would see', () => {
+  const background: UpdateState = { kind: 'checking', manual: false };
+  const cantUpdate = 'This copy of Mission Desk can’t update itself. Download the latest version from the website.';
+
+  test('a copy built locally (no app-update.yml) says it can never update itself, even from a background check', () => {
+    const err = "Error: ENOENT: no such file or directory, open '/Applications/Mission Desk.app/Contents/Resources/app-update.yml'";
+    expect(nextUpdateState(background, { type: 'error', message: err }, 'auto')).toEqual({ kind: 'error', message: cantUpdate });
+  });
+
+  test('a copy macOS refuses to update (signature) says so, even mid-download', () => {
+    const downloading: UpdateState = { kind: 'downloading', version: '0.2.4', percent: 100 };
+    expect(nextUpdateState(downloading, { type: 'error', message: 'Could not get code signature for running application' }, 'auto')).toEqual({ kind: 'error', message: cantUpdate });
+  });
+
+  test('a background check that fails for another reason than the network is shown; offline stays quiet', () => {
+    expect(nextUpdateState(background, { type: 'error', message: 'HttpError: 404 (ERR_UPDATER_LATEST_VERSION_NOT_FOUND)' }, 'auto')).toEqual({
+      kind: 'error',
+      message: 'Couldn’t check for a new version right now. Try again later.',
+    });
+    expect(nextUpdateState(background, { type: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' }, 'auto')).toEqual({ kind: 'idle' });
+  });
+});
+
+test('the banner has something to say for a ready or available version and for errors, keyed so closing hides only that', () => {
+  expect(bannerKey({ kind: 'ready', version: '0.2.4' })).toBe('ready:0.2.4');
+  expect(bannerKey({ kind: 'available', version: '0.2.4' })).toBe('available:0.2.4');
+  expect(bannerKey({ kind: 'error', message: 'x' })).toBe('error:x');
+  expect(bannerKey({ kind: 'downloading', version: '0.2.4', percent: 3 })).toBeNull();
+  expect(bannerKey({ kind: 'none' })).toBeNull();
+  expect(bannerKey({ kind: 'idle' })).toBeNull();
 });
