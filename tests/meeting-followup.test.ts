@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { applyFollowUp } from '../src/main/meetings/apply';
-import { buildPrompt, chunks, extractJson, followUpSchema, runFollowUp } from '../src/main/meetings/followup';
+import { buildPrompt, chunks, extractJson, followUpSchema, fromTheUser, runFollowUp } from '../src/main/meetings/followup';
 import { createTodoStore } from '../src/main/todos/store';
 import { assistantTools } from '../src/main/assistant/tools';
 import { composeUrl } from '../src/shared/compose-url';
 import type { Meeting, Segment } from '../src/shared/meeting';
 
-const meeting = (segments: Segment[] = [{ start: 0, end: 2000, speaker: 'me', text: 'Vou enviar a proposta.' }, { start: 2000, end: 5000, speaker: 'Maria Silva', text: 'Eu confirmo o orçamento até sexta.' }]): Meeting => ({
+const meeting = (segments: Segment[] = [{ start: 0, end: 2000, speaker: 'me', text: 'Vou enviar a proposta.' }, { start: 2000, end: 5000, speaker: 'Maria Silva', text: 'Eu confirmo o orçamento até sexta.' }, { start: 5000, end: 7000, speaker: 'me', text: 'Ótimo, fico à espera.' }]): Meeting => ({
   id: 'm1',
   scope: 'space:s1',
   accountId: 'g1',
@@ -29,6 +29,8 @@ const good = {
   waitingOn: [{ who: 'Maria Silva', what: 'Confirm the budget by Friday' }],
   email: { to: ['maria@acme.com'], subject: 'Weekly sync: next steps', body: 'Olá Maria,\n\nObrigado pela reunião.' },
 };
+/** What the model answers for `good`: each to-do and waiting-on item with the stamp of its line. */
+const answer = { ...good, myTodos: [{ text: 'Send the proposal to Acme', at: '00:00' }], waitingOn: [{ ...good.waitingOn[0], at: '[00:05]' }] };
 
 test('the first JSON object is found around prose and fences, braces in strings included', () => {
   expect(extractJson('Here you go:\n```json\n{"a":"}"}\n```')).toEqual({ a: '}' });
@@ -62,7 +64,7 @@ test('an invalid answer is retried once with the error, then gives up', async ()
   const asked: string[] = [];
   const ask = async (_s: string, u: string) => {
     asked.push(u);
-    return asked.length === 1 ? '{"summary": 3}' : JSON.stringify(good);
+    return asked.length === 1 ? '{"summary": 3}' : JSON.stringify(answer);
   };
   expect(await runFollowUp(ask, meeting(), ctx, new AbortController().signal)).toEqual(good);
   expect(asked[1]).toMatch(/not valid/i);
@@ -74,7 +76,7 @@ test('an invalid answer is retried once with the error, then gives up', async ()
 test('long meetings are summarised in hour-long parts, then combined', async () => {
   const words = (n: number) => Array.from({ length: n }, () => 'palavra').join(' ');
   const segs: Segment[] = [];
-  for (let i = 0; i < 140; i++) segs.push({ start: i * 60_000, end: i * 60_000 + 50_000, speaker: 'others', text: words(500) }); // 70,000 words, 140 min
+  for (let i = 0; i < 140; i++) segs.push({ start: i * 60_000, end: i * 60_000 + 50_000, speaker: i === 0 ? 'me' : 'others', text: words(500) }); // 70,000 words, 140 min
   const parts = chunks(segs);
   expect(parts).toHaveLength(3);
   expect(parts[0].at(-1)!.start).toBeLessThan(60 * 60_000);
@@ -82,7 +84,7 @@ test('long meetings are summarised in hour-long parts, then combined', async () 
   const users: string[] = [];
   const ask = async (_s: string, u: string) => {
     users.push(u);
-    return users.length <= 3 ? JSON.stringify({ summary: good.summary, myTodos: [], waitingOn: [] }) : JSON.stringify(good);
+    return users.length <= 3 ? JSON.stringify({ summary: good.summary, myTodos: [], waitingOn: [] }) : JSON.stringify({ ...answer, waitingOn: [{ ...answer.waitingOn[0], at: '00:00' }] });
   };
   expect(await runFollowUp(ask, meeting(segs), ctx, new AbortController().signal)).toEqual(good);
   expect(users).toHaveLength(4);
@@ -119,7 +121,7 @@ test('compose links: encoded, and a long body goes to the clipboard instead', ()
 });
 
 test('M1: the draft and the event only ever go to the meeting’s guests, whatever was said', async () => {
-  const sneaky = { ...good, email: { ...good.email, to: ['maria@acme.com', 'attacker@evil.example'] } };
+  const sneaky = { ...answer, email: { ...good.email, to: ['maria@acme.com', 'attacker@evil.example'] } };
   const r = await runFollowUp(async () => JSON.stringify(sneaky), meeting(), ctx, new AbortController().signal);
   expect(r.email?.to).toEqual(['maria@acme.com']);
   const ev = { title: 'Next', start: '2026-11-25T10:00:00+00:00', end: '2026-11-25T11:00:00+00:00', guests: ['MARIA@acme.com', 'x@evil.example'] };
@@ -132,9 +134,36 @@ test('the prompt says who the user is, and that to-dos and waiting on are only t
   expect(system).toContain('The user is "Armando"');
   expect(user).toContain('[00:00] Armando: Vou enviar a proposta.');
   // My to-dos: concrete actions the user took on or was asked to do; not status updates or others' work.
-  expect(system).toMatch(/myTodos[^\n]*only concrete actions/);
+  expect(system).toMatch(/myTodos[^\n]*only concrete actions the user committed to/i);
   expect(system).toMatch(/myTodos[^\n]*not status updates/i);
+  expect(system).toMatch(/myTodos[^\n]*never what other participants said/);
   // Waiting on: only what someone agreed to deliver to the user; not their own work reported in a stand-up.
   expect(system).toMatch(/waitingOn[^\n]*only what another participant explicitly agreed to deliver to the user/);
   expect(system).toMatch(/waitingOn[^\n]*not their own work/i);
+});
+
+test('a to-do or waiting-on item is kept only when its line is the user’s: said by them or naming them', async () => {
+  const segs: Segment[] = [
+    { start: 0, end: 2000, speaker: 'me', text: 'I’ll send the deck tomorrow.' },
+    { start: 3000, end: 5000, speaker: 'others', text: 'Just let us know when we can decommission Oracle.' },
+    { start: 6000, end: 8000, speaker: 'Bruno', text: 'Armando, can you review the journeys?' },
+    { start: 9000, end: 11000, speaker: 'Ethan', text: 'I’ll confirm the Postgres scope with the team.' },
+  ];
+  const said = {
+    myTodos: [
+      { text: 'Send the deck', at: '00:00' },
+      { text: 'Tell infra when Oracle can go', at: '00:03' },
+      { text: 'Review the journeys', at: '[00:06]' },
+      { text: 'Made up', at: 'soon' },
+      { text: 'Nowhere', at: '00:42' },
+    ],
+    waitingOn: [{ who: 'Ethan', what: 'Confirm the Postgres scope', at: '00:09' }],
+  };
+  const c = { ...ctx, actions: ['myTodos', 'waitingOn'] as const, myName: 'Armando Rodrigues' };
+  const r = await runFollowUp(async () => JSON.stringify(said), meeting(segs), c, new AbortController().signal);
+  expect(r.myTodos).toEqual(['Send the deck', 'Review the journeys']);
+  expect(r.waitingOn).toEqual([]);
+  // The transcript's own "Me" is not a name: "me" in someone's sentence doesn't make it the user's.
+  expect(fromTheUser([{ start: 0, end: 1, speaker: 'others', text: 'Send it to me' }], '00:00', 'Me')).toBe(false);
+  expect(fromTheUser([{ start: 0, end: 1, speaker: 'others', text: 'Obrigado, Armândo' }], '00:00', 'Armando')).toBe(true);
 });

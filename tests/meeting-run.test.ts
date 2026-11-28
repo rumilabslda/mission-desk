@@ -33,7 +33,7 @@ function runner(answer: () => Promise<string>) {
 }
 
 test('a run stores the result, applies the to-dos and remembers the choice', async () => {
-  const { r, store, m, todos, progress, saved } = runner(async () => '{"summary":{"decisions":[],"points":["Q1"],"nextSteps":[]},"myTodos":["Send the proposal"]}');
+  const { r, store, m, todos, progress, saved } = runner(async () => '{"summary":{"decisions":[],"points":["Q1"],"nextSteps":[]},"myTodos":[{"text":"Send the proposal","at":"00:00"}]}');
   await r.run('space:s1', m.id, ['summary', 'myTodos']);
   const done = store.get('space:s1', m.id)!;
   expect(done.result?.myTodos).toEqual(['Send the proposal']);
