@@ -84,7 +84,7 @@ import { createHibernationScheduler } from './hibernation/scheduler';
 import { isHomeHost, SERVICES } from './accounts/services';
 import { listChromeProfiles, openInChromeProfile, pickChromeProfile } from './links/chrome-profiles';
 import { type LinkClick, parseLinkClick, wantsBrowser } from './links/click';
-import { signInPopupOptions } from './links/popup';
+import { appWindowOptions, signInPopupOptions } from './links/popup';
 import { chainStep, isNotionSamlHandoff, isSafeExternal, type LinkDecision, type RedirectChain, routeLink, routePopup, routeRedirect, signInFor } from './links/router';
 import { accountIdForShortcut } from './menu/shortcuts';
 import { registerNotificationBridge } from './notifications/bridge';
@@ -1803,6 +1803,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     switch (decision.kind) {
       case 'stay':
       case 'auth-popup':
+      case 'app-window':
         return true;
       case 'external':
         openExternal(decision.url, a.id);
@@ -1854,11 +1855,13 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       // A blank popup is filled by whoever opened it: only the service's own page may (not an embedded
       // third-party frame, which could draw a fake sign-in in a window with no address bar). A page
       // that sends no referrer is checked by its opener frame in did-create-window.
-      if (decision.kind === 'auth-popup' && (url === '' || url === 'about:blank') && referrer?.url && !isHomeUrl(current, referrer.url)) return { action: 'deny' };
-      if (decision.kind === 'auth-popup') {
+      const opensWindow = decision.kind === 'auth-popup' || decision.kind === 'app-window';
+      if (opensWindow && (url === '' || url === 'about:blank') && referrer?.url && !isHomeUrl(current, referrer.url)) return { action: 'deny' };
+      if (opensWindow) {
+        const ses = accountSession(a.id, a.service);
         return {
           action: 'allow',
-          overrideBrowserWindowOptions: signInPopupOptions(win, accountSession(a.id, a.service)),
+          overrideBrowserWindowOptions: decision.kind === 'app-window' ? appWindowOptions(win, ses) : signInPopupOptions(win, ses),
         };
       }
       follow(current, decision);

@@ -15,6 +15,14 @@ const CALL_HOSTS = new Set([
   'app.notion.com', // Notion's AI Meeting Notes (the microphone)
 ]);
 
+/**
+ * Where a permission request comes from. A blank window a page opened and fills itself (Slack's
+ * huddle window) reports "about:blank": its origin is the opener's, which media requests carry.
+ */
+export function requestSource(requestingUrl: string, securityOrigin?: string): string {
+  return /^https?:/.test(requestingUrl) || !securityOrigin ? requestingUrl : securityOrigin;
+}
+
 export function isPermissionAllowed(permission: string, requestingUrl: string): boolean {
   if (ALWAYS_ALLOWED.has(permission)) return true;
   if (!CALL_PERMISSIONS.has(permission)) return false;

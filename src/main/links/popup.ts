@@ -14,3 +14,16 @@ export function signInPopupOptions<W, S>(parent: W, session: S) {
     webPreferences: { session, contextIsolation: true, sandbox: true },
   };
 }
+
+/**
+ * A window the service's page opens and draws into itself (Slack's huddle window, with the call's
+ * video): the size and place the page asks for, in the account's session (where calls may use the
+ * camera). Not full-screen capable, for the same reason as a sign-in popup.
+ */
+export function appWindowOptions<W, S>(parent: W, session: S) {
+  return {
+    parent,
+    fullscreenable: false,
+    webPreferences: { session, contextIsolation: true, sandbox: true },
+  };
+}

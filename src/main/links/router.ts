@@ -7,6 +7,7 @@ export type LinkDecision =
   | { kind: 'subapp'; subApp: SubApp; url: string } // a tab of a tabbed account (Google, Microsoft 365)
   | { kind: 'extra-tab'; url: string }
   | { kind: 'auth-popup' }
+  | { kind: 'app-window' } // a window the service's page opens blank and draws into (Slack's huddle window)
   | { kind: 'external'; url: string };
 
 export interface LinkInput {
@@ -230,6 +231,9 @@ export function routeLink({ service, url: raw, disposition, currentUrl, signingI
   // MSAL (Outlook, Teams) and many sites open a blank popup, then send it to the sign-in page
   // (every navigation in it is checked: routePopup).
   if ((service === 'microsoft' || service === 'custom' || service === 'notion') && raw === 'about:blank' && disposition === 'new-window') return { kind: 'auth-popup' };
+  // Slack opens a huddle's window blank, with a size, then draws the video and camera controls into
+  // it from the main page (which must keep hold of it). Without it a call is audio only.
+  if (service === 'slack' && raw === 'about:blank' && disposition === 'new-window' && popup) return { kind: 'app-window' };
   let parsed: URL;
   try {
     parsed = new URL(raw);

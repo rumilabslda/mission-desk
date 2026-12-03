@@ -3,7 +3,7 @@ import path from 'node:path';
 import { app, desktopCapturer, session, type Session } from 'electron';
 import type { ServiceId } from '../../shared/types';
 import { googleSignInUserAgent, userAgentFor } from './user-agent';
-import { isPermissionAllowed } from './permissions';
+import { isPermissionAllowed, requestSource } from './permissions';
 
 const configured = new Set<string>();
 let electronUserAgent = '';
@@ -34,7 +34,8 @@ export function accountSession(accountId: string, service: ServiceId): Session {
     });
   }
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
-    callback(isPermissionAllowed(permission, details.requestingUrl ?? wc.getURL()));
+    const origin = 'securityOrigin' in details ? details.securityOrigin : undefined;
+    callback(isPermissionAllowed(permission, requestSource(details.requestingUrl ?? wc.getURL(), origin)));
   });
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
     isPermissionAllowed(permission, requestingOrigin),

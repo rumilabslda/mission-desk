@@ -85,4 +85,15 @@ describe('final review fixes', () => {
       routeLink({ service: 'google', url: 'https://meet.google.com/next-call', disposition: 'new-window', busySubApps: ['meet'] }),
     ).toEqual({ kind: 'extra-tab', url: 'https://meet.google.com/next-call' });
   });
+
+  // Slack draws a huddle's video and camera controls into a blank window it opens with a size
+  // (window.open("about:blank", …, features)); without it a call is audio only.
+  test("Slack's huddle window (a blank popup it fills itself) opens as a window of the app", () => {
+    expect(routeLink({ service: 'slack', url: 'about:blank', disposition: 'new-window', popup: true })).toEqual({ kind: 'app-window' });
+  });
+
+  test('a blank window that is not a popup, or from another service, is still not opened', () => {
+    expect(routeLink({ service: 'slack', url: 'about:blank', disposition: 'new-window' })).toEqual({ kind: 'external', url: 'about:blank' });
+    expect(routeLink({ service: 'whatsapp', url: 'about:blank', disposition: 'new-window', popup: true })).toEqual({ kind: 'external', url: 'about:blank' });
+  });
 });
