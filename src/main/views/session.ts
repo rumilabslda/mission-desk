@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, desktopCapturer, session, type Session } from 'electron';
+import { app, desktopCapturer, session, type Session, systemPreferences } from 'electron';
 import type { ServiceId } from '../../shared/types';
 import { googleSignInUserAgent, userAgentFor } from './user-agent';
-import { isPermissionAllowed, requestSource } from './permissions';
+import { isPermissionAllowed, macAccessToAsk, requestSource } from './permissions';
 
 const configured = new Set<string>();
 let electronUserAgent = '';
@@ -35,7 +35,15 @@ export function accountSession(accountId: string, service: ServiceId): Session {
   }
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
     const origin = 'securityOrigin' in details ? details.securityOrigin : undefined;
-    callback(isPermissionAllowed(permission, requestSource(details.requestingUrl ?? wc.getURL(), origin)));
+    const allowed = isPermissionAllowed(permission, requestSource(details.requestingUrl ?? wc.getURL(), origin));
+    const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined;
+    const ask = allowed && process.platform === 'darwin' ? macAccessToAsk(mediaTypes, (d) => systemPreferences.getMediaAccessStatus(d)) : [];
+    if (!ask.length) return callback(allowed);
+    // macOS's own prompt, once per device; the page then gets what the user chose there.
+    void ask
+      .reduce((p, d) => p.then(() => systemPreferences.askForMediaAccess(d)).then(() => undefined), Promise.resolve())
+      .catch(() => undefined)
+      .then(() => callback(true));
   });
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
     isPermissionAllowed(permission, requestingOrigin),

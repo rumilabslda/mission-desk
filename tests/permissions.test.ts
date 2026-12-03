@@ -1,4 +1,4 @@
-import { isPermissionAllowed, requestSource } from '../src/main/views/permissions';
+import { isPermissionAllowed, macAccessToAsk, requestSource } from '../src/main/views/permissions';
 
 test.each([
   ['media', 'https://meet.google.com/abc', true],
@@ -28,4 +28,16 @@ test("a blank window's request counts as its page's origin", () => {
   expect(isPermissionAllowed('media', requestSource('about:blank'))).toBe(false);
   // a real page's own URL wins over anything else
   expect(requestSource('https://mail.google.com/', 'https://app.slack.com')).toBe('https://mail.google.com/');
+});
+
+// Electron doesn't ask macOS for the camera or microphone itself: a call that wants one macOS was
+// never asked about must ask first, or the page gets no video (Meet showed only an avatar).
+test('a call asks macOS for the devices it was never asked about', () => {
+  const status = { camera: 'not-determined', microphone: 'granted' } as const;
+  expect(macAccessToAsk(['video', 'audio'], (d) => status[d])).toEqual(['camera']);
+  expect(macAccessToAsk(['audio'], (d) => status[d])).toEqual([]);
+  expect(macAccessToAsk(['video', 'audio'], () => 'not-determined')).toEqual(['camera', 'microphone']);
+  // denied or restricted: asking again shows nothing, macOS's settings decide
+  expect(macAccessToAsk(['video'], () => 'denied')).toEqual([]);
+  expect(macAccessToAsk(undefined, () => 'not-determined')).toEqual([]);
 });

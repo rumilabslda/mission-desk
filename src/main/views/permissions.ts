@@ -32,3 +32,17 @@ export function isPermissionAllowed(permission: string, requestingUrl: string): 
     return false;
   }
 }
+
+export type MacDevice = 'camera' | 'microphone';
+
+/**
+ * The devices a call's media request needs macOS to be asked about first. Electron never asks
+ * macOS itself: a camera it was never asked about stays "not-determined" and the page gets no
+ * video. Denied or restricted devices aren't asked again (macOS would show nothing).
+ */
+export function macAccessToAsk(mediaTypes: readonly string[] | undefined, status: (device: MacDevice) => string): MacDevice[] {
+  const devices: MacDevice[] = [];
+  if (mediaTypes?.includes('video')) devices.push('camera');
+  if (mediaTypes?.includes('audio')) devices.push('microphone');
+  return devices.filter((d) => status(d) === 'not-determined');
+}
