@@ -2,6 +2,22 @@
 
 All notable changes to Mission Desk. Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 Mission Desk is an early preview: a new minor number (0.2.0) adds features and may change how things work, a patch (0.1.1) fixes bugs. 1.0.0 will be the first version ready for everyone.
 
+## 0.2.4 — 2026-12-03
+
+### Calls
+- **Your camera in Meet:** Mission Desk now asks macOS for the camera (and the microphone) the first time a call needs it, so the others see your video. Before, Meet could get your voice but not your camera. If you once said no, turn it on in **System Settings → Privacy & Security → Camera**.
+- **Slack huddles open their window:** the huddle's video and camera controls now appear in their own window, over Mission Desk. Before, a huddle could only be heard.
+
+### Updates
+- A new version, ready to restart or to download, now shows in a **banner above your apps**. Closing it hides that message until there's something new.
+- A failed update no longer stays silent: the banner says what happened. A copy that can't update itself (built locally, or refused by macOS) says so, with a link to download the new version.
+
+### Meetings
+- **Fewer, truer to-dos:** a meeting's to-dos are now only what you said you'd do, from your own microphone or lines that name you. Other people's work, status updates and ideas discussed no longer land in your list.
+
+### Calendar
+- **The event card looks like Google Calendar's:** a toolbar with **Open in …**, the Meet link with a copy button, the dial-in number and PIN, the guests with their replies and the organizer, the reminders, and a **Going?** bar at the bottom.
+
 ## 0.2.3 — 2026-11-26
 
 ### Passkeys
