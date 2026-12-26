@@ -2,6 +2,17 @@
 
 All notable changes to Mission Desk. Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 Mission Desk is an early preview: a new minor number (0.2.0) adds features and may change how things work, a patch (0.1.1) fixes bugs. 1.0.0 will be the first version ready for everyone.
 
+## 0.2.5 — 2026-12-26
+
+### Links
+- **Choose where a link opens:** clicking a link to another website now shows a menu: a Mission Desk tab, your default browser, any of your Chrome profiles, another browser, or **Copy link**. The usual place is ticked. ⌘-click still goes straight to the browser, and the app's own pages (a Google Doc from Gmail) still open in a tab without asking.
+
+### Tabs
+- **Back and forward buttons** at the left of the tabs, in Gmail, Calendar, Drive, Meet, Outlook, Teams and link tabs. If the page asks before being left (a call, unsaved text), Mission Desk asks you first; before, ⌘[ did nothing there.
+
+### Keyboard
+- Coming back to Mission Desk from another app, a dialog or the Touch ID prompt, the keyboard returns to the page you were in. Before, it went to the sidebar and you had to click the page to type.
+
 ## 0.2.4 — 2026-12-03
 
 ### Calls
