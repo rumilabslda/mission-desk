@@ -26,7 +26,7 @@ export const settings: Translation<typeof en> = {
   'settings.general.namePlaceholder': 'Come vuoi essere chiamato',
   'settings.general.nameHint': 'La Home ti saluta con il tuo nome, e l’assistente e le riunioni sanno chi sei. Facoltativo.',
   'settings.general.linksInApp': "Apri i link dentro Mission Desk",
-  'settings.general.linksInAppHint': "Un link a un altro sito si apre come scheda accanto all’app da cui arriva. ⌘-clic (Ctrl-clic su Windows e Linux) lo apre nel browser.",
+  'settings.general.linksInAppHint': "Un link a un altro sito chiede dove aprirlo, con già selezionata una scheda accanto all’app da cui arriva. Se disattivato, è selezionato il browser. ⌘-clic (Ctrl-clic su Windows e Linux) lo apre subito nel browser.",
   'settings.general.previewsHint':
     'Home elenca le nuove chat ed email. Disattiva questa opzione per nascondere il testo: compare solo il mittente o la conversazione. Non viene salvato nulla; l’elenco si svuota quando esci da Mission Desk.',
   'settings.general.sidebarStyle': 'Stile della barra laterale',

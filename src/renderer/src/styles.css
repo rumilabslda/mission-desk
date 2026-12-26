@@ -214,9 +214,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 0 8px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
+.tab-steps { display: flex; align-items: center; gap: 2px; flex: none; margin-right: 4px; }
+.tab-step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+.tab-step:not(:disabled):hover { background: var(--border); color: var(--text); }
+.tab-step:disabled { opacity: 0.35; cursor: default; }
+.tab-list { display: flex; align-items: stretch; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tab {
   display: flex;
   align-items: center;

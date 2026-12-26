@@ -28,8 +28,8 @@ export interface GoogleTab {
 export interface UiSnapshot {
   accounts: AccountView[];
   activeAccountId: string | null;
-  /** Tabbed accounts' tabs; `offsite`: the host of the page on screen when it left the service (a sign-in elsewhere). */
-  googleTabs: Record<string, { tabs: GoogleTab[]; active: ViewKind; offsite?: string }>;
+  /** Tabbed accounts' tabs; `offsite`: the host of the page on screen when it left the service (a sign-in elsewhere); `back`, `forward`: it can go there. */
+  googleTabs: Record<string, { tabs: GoogleTab[]; active: ViewKind; offsite?: string; back: boolean; forward: boolean }>;
   claude: { enabled: boolean; acting: string[] };
   /** The "All calendars" view is on screen (no account page is). */
   calendarOpen: boolean;
@@ -222,6 +222,7 @@ export interface UiApi {
   setLinksInApp(on: boolean): void;
   /** The page on screen in this account goes to the browser (the space's Chrome profile, if it has one). */
   openTabInBrowser(accountId: string): void;
+  stepPage(direction: 'back' | 'forward'): void;
   /** The user's name ('' forgets it). */
   setUserName(name: string): void;
   checkForUpdates(): void;
@@ -444,6 +445,7 @@ export const IPC = {
   setMessagePreviews: 'ui:set-message-previews',
   setLinksInApp: 'ui:set-links-in-app',
   openTabInBrowser: 'ui:open-tab-in-browser',
+  stepPage: 'ui:step-page',
   setUserName: 'ui:set-user-name',
   checkForUpdates: 'ui:check-for-updates',
   installUpdate: 'ui:install-update',

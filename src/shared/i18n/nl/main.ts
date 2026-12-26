@@ -165,6 +165,16 @@ export const main: Translation<typeof en> = {
   'main.updates.cantUpdate': 'Deze kopie van Mission Desk kan zichzelf niet bijwerken. Download de nieuwste versie van de website.',
 
   // Other windows and pages.
+  'main.openIn.title': '{host} openen in',
+  'main.openIn.chrome': 'Chrome – {name}',
+  'main.openIn.default': 'Standaardbrowser ({name})',
+  'main.openIn.defaultPlain': 'Standaardbrowser',
+  'main.openIn.tab': 'Een tabblad van Mission Desk',
+  'main.openIn.copy': 'Link kopiëren',
+  'main.leavePage.title': 'Deze pagina verlaten?',
+  'main.leavePage.detail': 'Wat daar bezig is, zoals een gesprek of niet-opgeslagen tekst, kan verloren gaan.',
+  'main.leavePage.leave': 'Verlaten',
+  'main.leavePage.stay': 'Blijven',
   'main.popup.signIn': 'Log in',
   'main.errorPage.title': 'Offline',
   'main.errorPage.message': 'Kan deze pagina niet bereiken. Controleer je verbinding.',

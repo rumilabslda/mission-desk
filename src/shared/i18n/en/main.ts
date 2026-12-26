@@ -165,6 +165,17 @@ export const main = {
   'main.updates.cantUpdate': 'This copy of Mission Desk can’t update itself. Download the latest version from the website.',
 
   // Other windows and pages.
+  // The menu of where a clicked link opens. {host}: the link's site; {name}: a Chrome profile's or a browser's name.
+  'main.openIn.title': 'Open {host} in',
+  'main.openIn.chrome': 'Chrome – {name}',
+  'main.openIn.default': 'Default browser ({name})',
+  'main.openIn.defaultPlain': 'Default browser',
+  'main.openIn.tab': 'In a Mission Desk tab',
+  'main.openIn.copy': 'Copy link',
+  'main.leavePage.title': 'Leave this page?',
+  'main.leavePage.detail': 'What’s in progress on it, like a call or unsaved text, may be lost.',
+  'main.leavePage.leave': 'Leave',
+  'main.leavePage.stay': 'Stay',
   'main.popup.signIn': 'Sign in',
   'main.errorPage.title': 'Offline',
   'main.errorPage.message': "Can't reach this page. Check your connection.",

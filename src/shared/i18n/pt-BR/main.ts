@@ -165,6 +165,16 @@ export const main: Translation<typeof en> = {
   'main.updates.cantUpdate': 'Esta cópia do Mission Desk não consegue se atualizar sozinha. Baixe a versão mais recente no site.',
 
   // Other windows and pages.
+  'main.openIn.title': 'Abrir {host} em',
+  'main.openIn.chrome': 'Chrome – {name}',
+  'main.openIn.default': 'Navegador padrão ({name})',
+  'main.openIn.defaultPlain': 'Navegador padrão',
+  'main.openIn.tab': 'Em uma aba do Mission Desk',
+  'main.openIn.copy': 'Copiar link',
+  'main.leavePage.title': 'Sair desta página?',
+  'main.leavePage.detail': 'O que estiver em andamento nela, como uma chamada ou texto não salvo, pode ser perdido.',
+  'main.leavePage.leave': 'Sair',
+  'main.leavePage.stay': 'Ficar',
   'main.popup.signIn': 'Fazer login',
   'main.errorPage.title': 'Offline',
   'main.errorPage.message': 'Não foi possível acessar esta página. Verifique sua conexão.',

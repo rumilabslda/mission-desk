@@ -76,6 +76,7 @@ export const app: Translation<typeof en> = {
   'app.tab.calendar': 'Kalender',
   'app.tab.home': 'Start',
   'app.tab.close': '{title} schließen',
+  'app.tab.forward': 'Vorwärts',
   'app.tab.offsite': 'Diese Seite liegt auf {host}, außerhalb von {app}',
   'app.tab.offsiteNoName': 'Diese Seite liegt auf {host}, außerhalb der App',
   'app.tab.openInBrowser': "Klicke, um sie im Browser zu öffnen.",

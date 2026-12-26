@@ -1,4 +1,4 @@
-import { app, type BrowserWindow, clipboard, dialog, ipcMain, Menu, net, Notification, safeStorage, session, shell, systemPreferences, type WebContents, webContents, type WebContentsView } from 'electron';
+import { app, type BrowserWindow, clipboard, dialog, ipcMain, Menu, type MenuItemConstructorOptions, net, Notification, safeStorage, session, shell, systemPreferences, type WebContents, webContents, type WebContentsView } from 'electron';
 import { capturePage, type CaptureHost, type CaptureState, createCaptureHost } from './meetings/capture-host';
 import { createMeetingStore } from './meetings/store';
 import { createTranscriber, type Transcriber } from './meetings/transcriber';
@@ -83,7 +83,8 @@ import { backgroundKinds, IDLE_MS, STAGGER_MS, startupPlan, viewPolicy } from '.
 import { createHibernationScheduler } from './hibernation/scheduler';
 import { isHomeHost, SERVICES } from './accounts/services';
 import { listChromeProfiles, openInChromeProfile, pickChromeProfile } from './links/chrome-profiles';
-import { type LinkClick, parseLinkClick, wantsBrowser } from './links/click';
+import { asksWhere, type LinkClick, parseLinkClick, wantsBrowser } from './links/click';
+import { type BrowserApp, browserChoices, type BrowserChoice, listBrowserApps, openInApp } from './links/browser-choices';
 import { appWindowOptions, signInPopupOptions } from './links/popup';
 import { chainStep, isNotionSamlHandoff, isSafeExternal, type LinkDecision, type RedirectChain, routeLink, routePopup, routeRedirect, signInFor } from './links/router';
 import { accountIdForShortcut } from './menu/shortcuts';
@@ -157,6 +158,8 @@ export interface AppController {
   setMessagePreviews(on: boolean): void;
   setLinksInApp(on: boolean): void;
   openTabInBrowser(accountId: string): void;
+  /** Back or forward in the page on screen. */
+  stepPage(direction: 'back' | 'forward'): void;
   setUserName(name: string): void;
   checkForUpdates(): void;
   /** Brings the window forward on Settings → About (where updates are). */
@@ -1798,6 +1801,64 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     void shell.openExternal(url);
   }
 
+  /**
+   * A clicked link that leaves the page: a menu at the pointer of where to open it, the usual place
+   * (a tab here, or the space's browser) ticked and under the pointer, the others a pick away.
+   * (⌘-click skips the menu: straight to the space's browser.)
+   */
+  async function chooseBrowser(a: Account, url: string): Promise<void> {
+    if (!/^https?:\/\//.test(url)) return openExternal(url, a.id);
+    const profiles = listChromeProfiles(); // read now: a profile added in Chrome since
+    const apps = listBrowserApps();
+    const info = await app.getApplicationInfoForProtocol('https://').catch(() => null);
+    const defaultApp: BrowserApp | undefined = info?.path ? { name: info.name.replace(/\.app$/, ''), path: info.path } : undefined;
+    const picked = linkProfile(a);
+    const choices = browserChoices({ profiles, apps, picked: picked?.dir ?? null, defaultApp });
+    const open = (c: BrowserChoice) => (): void => {
+      if (c.kind === 'chrome' && openInChromeProfile(url, c.dir)) return;
+      if (c.kind === 'app' && openInApp(url, c, apps)) return;
+      void shell.openExternal(url);
+    };
+    const label = (c: BrowserChoice): string =>
+      c.kind === 'chrome' ? t('main.openIn.chrome', { name: c.name }) : c.kind === 'app' ? c.name : c.name ? t('main.openIn.default', { name: c.name }) : t('main.openIn.defaultPlain');
+    let host = url;
+    try {
+      host = new URL(url).host;
+    } catch {
+      /* the link as it is */
+    }
+    // The one ticked is what a click right away does: a tab here with "Open links inside Mission Desk" on, else the space's browser.
+    const inTab = linksInApp();
+    const tab: MenuItemConstructorOptions = {
+      label: t('main.openIn.tab'),
+      ...(inTab ? { type: 'checkbox' as const, checked: true } : {}),
+      click: () => {
+        const acct = account(a.id);
+        if (acct) addExtraTab(acct, url, true);
+      },
+    };
+    const browsers: MenuItemConstructorOptions[] = choices.map((c, i) => ({
+      label: label(c),
+      ...(!inTab && i === 0 ? { type: 'checkbox' as const, checked: true } : {}),
+      click: open(c),
+    }));
+    Menu.buildFromTemplate([
+      { label: t('main.openIn.title', { host }), enabled: false },
+      ...(inTab ? [tab, { type: 'separator' as const }, ...browsers] : [...browsers, { type: 'separator' as const }, tab]),
+      { type: 'separator' },
+      { label: t('main.openIn.copy'), click: () => clipboard.writeText(url) },
+    ]).popup({ window: win, positioningItem: 1 }); // the ticked one under the pointer
+  }
+
+  /** A plain click on a link to another website asks where to open it (once per click). */
+  function asks(a: Account, kind: ViewKind, wc: WebContents, decision: LinkDecision): decision is Extract<LinkDecision, { url: string }> & { kind: 'external' | 'extra-tab' } {
+    if (decision.kind !== 'external' && decision.kind !== 'extra-tab') return false;
+    const sameSite = isLinkTab(kind) && URL.parse(decision.url)?.host === URL.parse(wc.getURL())?.host;
+    if (!asksWhere({ decision, click: lastClick.get(wc), now: Date.now(), home: isHomeUrl(a, decision.url), sameSite })) return false;
+    lastClick.delete(wc); // a page opening more from the same click doesn't ask again
+    return true;
+  }
+
   /** Acts on a link decision. Returns true if the original navigation may proceed. */
   function follow(a: Account, decision: LinkDecision): boolean {
     switch (decision.kind) {
@@ -1840,6 +1901,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     wc.setWindowOpenHandler(({ url, disposition, referrer }) => {
       const current = account(a.id);
       if (!current) return { action: 'deny' };
+      const toBrowser = wantsBrowser(lastClick.get(wc), disposition, process.platform, Date.now());
       const decision = routeLink({
         service: current.service,
         url,
@@ -1849,7 +1911,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         busySubApps: busySubApps(a.id),
         currentUrl: wc.getURL(),
         inApp: linksInApp(),
-        toBrowser: wantsBrowser(lastClick.get(wc), disposition, process.platform, Date.now()),
+        toBrowser,
         browsing: isLinkTab(kind),
       });
       // A blank popup is filled by whoever opened it: only the service's own page may (not an embedded
@@ -1864,7 +1926,8 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
           overrideBrowserWindowOptions: decision.kind === 'app-window' ? appWindowOptions(win, ses) : signInPopupOptions(win, ses),
         };
       }
-      follow(current, decision);
+      if (!toBrowser && asks(current, kind, wc, decision)) void chooseBrowser(current, decision.url);
+      else follow(current, decision);
       return { action: 'deny' };
     });
     // A sign-in popup: every navigation in it is checked too (it starts blank for MSAL).
@@ -1932,7 +1995,10 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         inApp: linksInApp(),
         browsing: isLinkTab(kind),
       });
-      if (!follow(current, decision)) {
+      if (asks(current, kind, wc, decision)) {
+        e.preventDefault();
+        void chooseBrowser(current, decision.url);
+      } else if (!follow(current, decision)) {
         e.preventDefault();
       }
     });
@@ -1980,6 +2046,18 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         if (isMainFrame) detector.urlChanged(a.id, kind, url);
       });
     }
+    wc.on('did-navigate-in-page', (_e, _url, isMainFrame) => {
+      if (!isMainFrame) return;
+      stepping.delete(wc);
+      pushIfStripChanged(a.id);
+    });
+    // Back or forward out of a page that asks before leaving (a call): Electron would just stay, saying nothing.
+    wc.on('will-prevent-unload', (e) => {
+      if (!stepping.has(wc)) return;
+      stepping.delete(wc);
+      const buttons = [t('main.leavePage.leave'), t('main.leavePage.stay')];
+      if (dialog.showMessageBoxSync(win, { type: 'question', message: t('main.leavePage.title'), detail: t('main.leavePage.detail'), buttons, defaultId: 1, cancelId: 1 }) === 0) e.preventDefault(); // preventDefault: leave anyway
+    });
     wc.on('did-navigate', (_e, url) => {
       if (meetingsOn) detector.urlChanged(a.id, kind, url);
       if (/^https?:/.test(url)) failed.delete(wc);
@@ -1996,7 +2074,8 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       else if (isHomeUrl(account(a.id) ?? a, url)) signingIn.delete(wc);
       else if (chain && (chain.signIn || chain.trusted)) signingIn.set(wc, true); // landed on the identity provider
       else signingIn.delete(wc);
-      pushIfOffsiteChanged(a.id);
+      stepping.delete(wc);
+      pushIfStripChanged(a.id);
       // Signed out or the session expired: the last Outlook/Teams count no longer holds.
       if (forUs !== null && a.service === 'microsoft' && (kind === 'main' || kind === 'teams') && unread.set(a.id, kind, 0)) push();
     });
@@ -2053,18 +2132,27 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       return undefined;
     }
   }
-  const lastOffsite = new Map<string, string | undefined>();
-  function pushIfOffsiteChanged(accountId: string): void {
+  /** Pages the user is taking back or forward (a page may ask before it's left). */
+  const stepping = new WeakSet<WebContents>();
+  /** Where the page on screen can go: the tab strip's back and forward buttons. */
+  function steps(a: Account, kind: ViewKind): { back: boolean; forward: boolean } {
+    const h = registry.get(a.id, kind)?.webContents.navigationHistory;
+    return { back: h?.canGoBack() ?? false, forward: h?.canGoForward() ?? false };
+  }
+  const lastStrip = new Map<string, string>();
+  /** The page on screen moved: its site and its back and forward buttons, sent only when they change. */
+  function pushIfStripChanged(accountId: string): void {
     const a = account(accountId);
     if (!a || !showsTabs(a)) return;
     const cur = viewManager.current();
-    const host = offsiteHost(a, cur?.accountId === a.id ? cur.kind : activeKind(a));
-    if (lastOffsite.get(a.id) === host) return;
-    lastOffsite.set(a.id, host);
+    const kind = cur?.accountId === a.id ? cur.kind : activeKind(a);
+    const strip = JSON.stringify([kind, offsiteHost(a, kind) ?? null, steps(a, kind)]);
+    if (lastStrip.get(a.id) === strip) return;
+    lastStrip.set(a.id, strip);
     push();
   }
 
-  function googleTabs(a: Account): { tabs: GoogleTab[]; active: ViewKind; offsite?: string } {
+  function googleTabs(a: Account): UiSnapshot['googleTabs'][string] {
     const tabs: GoogleTab[] = [
       ...(SERVICE_TABS[a.service] ?? [{ kind: 'main' as const, title: SERVICES[a.service].label }]).map((t) => ({ id: t.kind, title: t.title })),
       ...(extras.get(a.id) ?? []).map((t) => ({ id: t.kind, title: t.title })),
@@ -2072,7 +2160,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     const current = viewManager.current();
     const active = current?.accountId === a.id ? current.kind : activeKind(a);
     const offsite = offsiteHost(a, active);
-    return { tabs, active, ...(offsite ? { offsite } : {}) };
+    return { tabs, active, ...steps(a, active), ...(offsite ? { offsite } : {}) };
   }
 
   function snapshot(): UiSnapshot {
@@ -2935,6 +3023,17 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       const cur = viewManager.current();
       const url = registry.get(a.id, cur?.accountId === a.id ? cur.kind : activeKind(a))?.webContents.getURL() ?? '';
       if (/^https?:/.test(url)) openExternal(url, a.id);
+    },
+
+    stepPage(direction) {
+      const cur = viewManager.current();
+      const wc = cur ? registry.get(cur.accountId, cur.kind)?.webContents : undefined;
+      if (!wc || wc.isDestroyed()) return;
+      const h = wc.navigationHistory;
+      if (!(direction === 'back' ? h.canGoBack() : h.canGoForward())) return;
+      stepping.add(wc);
+      if (direction === 'back') h.goBack();
+      else h.goForward();
     },
 
     setUserName(name) {

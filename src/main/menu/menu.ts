@@ -68,18 +68,12 @@ export function buildAppMenu(controller: AppController, win: BrowserWindow): Men
         {
           label: t('common.back'),
           accelerator: 'CmdOrCtrl+[',
-          click: () => {
-            const h = active()?.navigationHistory;
-            if (h?.canGoBack()) h.goBack();
-          },
+          click: () => controller.stepPage('back'),
         },
         {
           label: t('main.menu.forward'),
           accelerator: 'CmdOrCtrl+]',
-          click: () => {
-            const h = active()?.navigationHistory;
-            if (h?.canGoForward()) h.goForward();
-          },
+          click: () => controller.stepPage('forward'),
         },
         { type: 'separator' },
         {

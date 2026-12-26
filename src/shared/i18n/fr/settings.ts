@@ -26,7 +26,7 @@ export const settings: Translation<typeof en> = {
   'settings.general.namePlaceholder': 'Comment vous appeler',
   'settings.general.nameHint': 'L’Accueil vous salue avec, et l’assistant et les réunions savent qui vous êtes. Facultatif.',
   'settings.general.linksInApp': "Ouvrir les liens dans Mission Desk",
-  'settings.general.linksInAppHint': "Un lien vers un autre site s’ouvre dans un onglet à côté de l’app d’où il vient. ⌘-clic (Ctrl-clic sous Windows et Linux) l’ouvre dans votre navigateur.",
+  'settings.general.linksInAppHint': "Un lien vers un autre site demande où l’ouvrir, avec un onglet à côté de l’app d’où il vient déjà coché. Désactivé, c’est votre navigateur qui est coché. ⌘-clic (Ctrl-clic sous Windows et Linux) l’ouvre directement dans votre navigateur.",
   'settings.general.previewsHint':
     'Accueil liste les nouvelles discussions et les nouveaux e-mails. Désactivez cette option pour masquer le texte : seul l’expéditeur ou la conversation s’affiche. Rien n’est enregistré ; la liste est effacée lorsque vous quittez Mission Desk.',
   'settings.general.sidebarStyle': 'Style de la barre latérale',

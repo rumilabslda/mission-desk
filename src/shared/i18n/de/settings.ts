@@ -26,7 +26,7 @@ export const settings: Translation<typeof en> = {
   'settings.general.namePlaceholder': 'Wie Sie genannt werden möchten',
   'settings.general.nameHint': 'Die Startseite begrüßt Sie damit, und der Assistent und Ihre Meetings wissen, wer Sie sind. Optional.',
   'settings.general.linksInApp': "Links in Mission Desk öffnen",
-  'settings.general.linksInAppHint': "Ein Link zu einer anderen Website öffnet sich als Tab neben der App, aus der er kommt. ⌘-Klick (Strg-Klick unter Windows und Linux) öffnet ihn im Browser.",
+  'settings.general.linksInAppHint': "Bei einem Link zu einer anderen Website wirst du gefragt, wo er sich öffnen soll; ein Tab neben der App, aus der er kommt, ist schon ausgewählt. Ausgeschaltet ist dein Browser ausgewählt. ⌘-Klick (Strg-Klick unter Windows und Linux) öffnet ihn direkt im Browser.",
   'settings.general.previewsHint':
     'Start listet neue Chats und E-Mails auf. Deaktiviere diese Option, um den Text auszublenden: Dann erscheinen nur Absender oder Unterhaltung. Nichts wird gespeichert; die Liste wird geleert, wenn Mission Desk beendet wird.',
   'settings.general.sidebarStyle': 'Stil der Seitenleiste',

@@ -12,6 +12,17 @@ function offsiteTitle(host: string, app: string | undefined): string {
   return app ? t('app.tab.offsite', { host, app }) : t('app.tab.offsiteNoName', { host });
 }
 
+function StepButton({ direction, enabled }: { direction: 'back' | 'forward'; enabled: boolean }): React.JSX.Element {
+  const label = direction === 'back' ? t('common.back') : t('app.tab.forward');
+  return (
+    <button className="tab-step" aria-label={label} title={label} disabled={!enabled} onClick={() => window.missiondesk.stepPage(direction)}>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={direction === 'back' ? 'M19 12H5M11 6l-6 6 6 6' : 'M5 12h14M13 6l6 6-6 6'} />
+      </svg>
+    </button>
+  );
+}
+
 export function GoogleTabStrip({ snapshot }: { snapshot: UiSnapshot }): React.JSX.Element | null {
   const id = snapshot.calendarOpen || snapshot.settingsOpen || snapshot.todayOpen ? null : snapshot.activeAccountId;
   const tabs = id ? snapshot.googleTabs[id] : undefined;
@@ -21,7 +32,12 @@ export function GoogleTabStrip({ snapshot }: { snapshot: UiSnapshot }): React.JS
   const own = service ? (LOGOS as Record<string, string | undefined>)[service] : undefined;
   const logos: Partial<Record<ViewKind, string>> = service ? (TAB_LOGO[service] ?? (own ? { main: own } : {})) : {};
   return (
-    <div className="tabstrip" role="tablist">
+    <div className="tabstrip">
+      <div className="tab-steps">
+        <StepButton direction="back" enabled={tabs.back} />
+        <StepButton direction="forward" enabled={tabs.forward} />
+      </div>
+      <div className="tab-list" role="tablist">
       {tabs.tabs.map((tab) => {
         const extra = tab.id.startsWith('extra:');
         return (
@@ -53,6 +69,7 @@ export function GoogleTabStrip({ snapshot }: { snapshot: UiSnapshot }): React.JS
           </div>
         );
       })}
+      </div>
       {tabs.offsite && (
         <button
           className="tab-offsite"
