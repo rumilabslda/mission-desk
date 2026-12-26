@@ -7,6 +7,7 @@ import { registerIpc } from './ipc';
 import { buildAppMenu } from './menu/menu';
 import { aboutPanelOptions } from './about-panel';
 import { enablePasskeys, watchPasskeySessions } from './passkeys';
+import { keepFocus } from './views/focus-keeper';
 import { setElectronUserAgent } from './views/session';
 import { chromeUserAgent } from './views/user-agent';
 import { APP_ID, APP_NAME } from '../shared/about';
@@ -53,6 +54,7 @@ function createWindow(): void {
     },
   });
 
+  keepFocus(win); // before any app's page exists
   const controller = createAppController({
     win,
     store,
