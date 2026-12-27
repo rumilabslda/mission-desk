@@ -28,8 +28,8 @@ Mission Desk looks for new versions on GitHub a minute after it starts and every
 - **Links ask where to open.** Click a link to another website (from Slack, an email, a chat) and a menu at the pointer offers a Mission Desk tab, your default browser, each Chrome profile (on a Mac), the other browsers installed (on a Mac) and **Copy link**. The ticked one is the usual place. A Mission Desk tab opens next to the app the link came from, signed in as that app. The app's own pages (a Google Doc from Gmail, for one) open in a tab without asking. Inside the tab you can browse as in a browser; the orange address at the top right shows which site it is, and clicking it opens the page in your browser. Close the tab with its ×. **⌘-click** (Ctrl-click on Windows and Linux) or a middle click opens the link straight in your browser, without the menu. With **Settings → General → Open links inside Mission Desk** off, the browser is the ticked one.
 - Right-click an app to rename, recolour, mute, reload or remove it, or to choose what the assistant may do in it.
 - Pages you haven't used for 10 minutes go to sleep. Apps you rarely use can sleep completely ("Hibernate when not in use").
-- The arrows at the left of the tabs (Gmail, Meet, a link tab…) go back and forward in the page. ⌘[ and ⌘] do the same in every app, with or without tabs. If the page asks before being left (a call, unsaved text), Mission Desk asks you first.
-- ⌘1–⌘9 switch apps, ⌘R reloads.
+- The arrows at the left of the tabs (Gmail, Meet, a link tab…) go back and forward in the page, and the round arrow reloads it. ⌘[, ⌘] and ⌘R do the same in every app, with or without tabs. If the page asks before being left (a call, unsaved text), Mission Desk asks you first.
+- ⌘1–⌘9 switch apps.
 
 ## Spaces
 

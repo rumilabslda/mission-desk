@@ -77,6 +77,7 @@ export const app: Translation<typeof en> = {
   'app.tab.home': 'Inicio',
   'app.tab.close': 'Cerrar {title}',
   'app.tab.forward': 'Avanzar',
+  'app.tab.reload': 'Volver a cargar',
   'app.tab.offsite': 'Esta página está en {host}, fuera de {app}',
   'app.tab.offsiteNoName': 'Esta página está en {host}, fuera de la app',
   'app.tab.openInBrowser': "Haz clic para abrirla en tu navegador.",

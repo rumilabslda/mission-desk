@@ -161,6 +161,8 @@ export interface AppController {
   openTabInBrowser(accountId: string): void;
   /** Back or forward in the page on screen. */
   stepPage(direction: 'back' | 'forward'): void;
+  /** Loads the page on screen again; one that failed to load is tried at its own address. */
+  reloadPage(): void;
   setUserName(name: string): void;
   checkForUpdates(): void;
   /** Brings the window forward on Settings → About (where updates are). */
@@ -2054,7 +2056,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       stepping.delete(wc);
       pushIfStripChanged(a.id);
     });
-    // Back or forward out of a page that asks before leaving (a call): Electron would just stay, saying nothing.
+    // Back, forward or reload on a page that asks before leaving (a call): Electron would just stay, saying nothing.
     wc.on('will-prevent-unload', (e) => {
       if (!stepping.has(wc)) return;
       stepping.delete(wc);
@@ -2135,7 +2137,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       return undefined;
     }
   }
-  /** Pages the user is taking back or forward (a page may ask before it's left). */
+  /** Pages the user is taking back or forward, or reloading (a page may ask before it's left). */
   const stepping = new WeakSet<WebContents>();
   /** Where the page on screen can go: the tab strip's back and forward buttons. */
   function steps(a: Account, kind: ViewKind): { back: boolean; forward: boolean } {
@@ -3037,6 +3039,15 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       stepping.add(wc);
       if (direction === 'back') h.goBack();
       else h.goForward();
+    },
+
+    reloadPage() {
+      const wc = controller.activeWebContents();
+      if (!wc || wc.isDestroyed()) return;
+      const failedUrl = failed.get(wc); // on screen is Mission Desk's own error page: reloading that would change nothing
+      if (failedUrl) return void wc.loadURL(failedUrl);
+      stepping.add(wc);
+      wc.reload();
     },
 
     setUserName(name) {

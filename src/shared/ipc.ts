@@ -223,6 +223,7 @@ export interface UiApi {
   /** The page on screen in this account goes to the browser (the space's Chrome profile, if it has one). */
   openTabInBrowser(accountId: string): void;
   stepPage(direction: 'back' | 'forward'): void;
+  reloadPage(): void;
   /** The user's name ('' forgets it). */
   setUserName(name: string): void;
   checkForUpdates(): void;
@@ -446,6 +447,7 @@ export const IPC = {
   setLinksInApp: 'ui:set-links-in-app',
   openTabInBrowser: 'ui:open-tab-in-browser',
   stepPage: 'ui:step-page',
+  reloadPage: 'ui:reload-page',
   setUserName: 'ui:set-user-name',
   checkForUpdates: 'ui:check-for-updates',
   installUpdate: 'ui:install-update',

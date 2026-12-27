@@ -62,6 +62,7 @@ const api: UiApi = {
   setLinksInApp: (on) => ipcRenderer.send(IPC.setLinksInApp, on),
   openTabInBrowser: (accountId) => ipcRenderer.send(IPC.openTabInBrowser, accountId),
   stepPage: (direction) => ipcRenderer.send(IPC.stepPage, direction),
+  reloadPage: () => ipcRenderer.send(IPC.reloadPage),
   setUserName: (name) => ipcRenderer.send(IPC.setUserName, name),
   checkForUpdates: () => ipcRenderer.send(IPC.checkForUpdates),
   installUpdate: () => ipcRenderer.send(IPC.installUpdate),

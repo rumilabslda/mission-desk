@@ -77,6 +77,7 @@ export const app = {
   'app.tab.home': 'Home',
   'app.tab.close': 'Close {title}',
   'app.tab.forward': 'Forward',
+  'app.tab.reload': 'Reload',
   'app.tab.offsite': 'This page is on {host}, outside {app}',
   'app.tab.offsiteNoName': 'This page is on {host}, outside the app',
   'app.tab.openInBrowser': "Click to open it in your browser.",

@@ -47,6 +47,7 @@ Run with your real accounts before adopting a new version. Tick each line.
 - [ ] Inside a link tab, clicking around the site stays in the tab; clicking the orange address opens the page in the browser.
 - [ ] Settings → General → Open links inside Mission Desk off: the menu has the browser ticked instead of the tab.
 - [ ] In Meet, open a meeting's waiting page and press the back arrow: Meet's start page. During a call, leaving asks first.
+- [ ] The reload button beside the arrows reloads the page on screen (as ⌘R does). During a call it asks first. After "Can't reach this page", it tries the page again.
 - [ ] Settings → Spaces shows each app's Chrome profile; ⌘-click opens that profile (Automatic and one chosen by hand).
 - [ ] The selected tab per account is remembered after a restart.
 

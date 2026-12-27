@@ -63,7 +63,7 @@ export function buildAppMenu(controller: AppController, win: BrowserWindow): Men
         {
           label: t('main.menu.reload'),
           accelerator: 'CmdOrCtrl+R',
-          click: () => (controller.isCalendarOpen() ? win.webContents.send(IPC.calendarReload) : active()?.reload()),
+          click: () => (controller.isCalendarOpen() ? win.webContents.send(IPC.calendarReload) : controller.reloadPage()),
         },
         {
           label: t('common.back'),

@@ -182,6 +182,7 @@ export function registerIpc(win: BrowserWindow, controller: AppController): void
   on(IPC.setLinksInApp, (on) => typeof on === 'boolean' && controller.setLinksInApp(on));
   on(IPC.openTabInBrowser, (id) => isString(id) && controller.openTabInBrowser(id));
   on(IPC.stepPage, (d) => (d === 'back' || d === 'forward') && controller.stepPage(d));
+  on(IPC.reloadPage, () => controller.reloadPage());
   on(IPC.setUserName, (name) => {
     const n = cleanUserName(name);
     if (n !== null) controller.setUserName(n);
