@@ -87,6 +87,7 @@ import { asksWhere, type LinkClick, parseLinkClick, wantsBrowser } from './links
 import { type BrowserApp, browserChoices, type BrowserChoice, listBrowserApps, openInApp } from './links/browser-choices';
 import { appWindowOptions, signInPopupOptions } from './links/popup';
 import { chainStep, isNotionSamlHandoff, isSafeExternal, type LinkDecision, type RedirectChain, routeLink, routePopup, routeRedirect, signInFor } from './links/router';
+import { showFieldMenu } from './menu/field-menu';
 import { accountIdForShortcut } from './menu/shortcuts';
 import { registerNotificationBridge } from './notifications/bridge';
 import { createUnreadTracker, dockBadgeText } from './unread/aggregator';
@@ -1898,6 +1899,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
 
   function wireView(a: Account, kind: ViewKind, view: WebContentsView): void {
     const wc = view.webContents;
+    showFieldMenu(wc, win);
     wc.setWindowOpenHandler(({ url, disposition, referrer }) => {
       const current = account(a.id);
       if (!current) return { action: 'deny' };
@@ -1933,6 +1935,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     // A sign-in popup: every navigation in it is checked too (it starts blank for MSAL).
     wc.on('did-create-window', (child, details) => {
       const cwc = child.webContents;
+      showFieldMenu(cwc, child);
       let childSigningIn = signingIn.get(wc) ?? false;
       const blank = details.url === '' || details.url === 'about:blank';
       // A blank popup must come from the service's own top page (checked again here: the opener frame).
