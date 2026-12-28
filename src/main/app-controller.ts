@@ -70,6 +70,7 @@ import { execFile } from 'node:child_process';
 import { assistantPrompt } from './assistant/prompt';
 import { assistantTools, confirmSummary } from './assistant/tools';
 import { ssoGroups } from '../shared/sso';
+import { isMeetUrl, meetAppFor, waitsForGoogleSignIn } from '../shared/meet-app';
 import { sidebarStyleOf } from '../shared/spaces';
 import { type CookieStore, createGoogleSync, type SyncCookie } from './sso/google-sync';
 import type { Store } from './accounts/store';
@@ -974,10 +975,27 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     };
   }
   const googleSync = createGoogleSync({ store: cookieStore, alive: (id) => !!account(id) });
-  const syncGoogle = (): void => {
+  const syncGoogle = (): Promise<void> => {
     const s = store.state();
-    void googleSync.update(ssoGroups(s.accounts, s.spaces ?? []));
+    return googleSync.update(ssoGroups(s.accounts, s.spaces ?? []));
   };
+
+  /**
+   * The Meet app opens before its space's Google sign-in reaches it (or before the user signed in to
+   * Gmail), so it can be left asking for an account it already has: then it starts again.
+   */
+  async function resumeMeet(a: Account): Promise<void> {
+    await syncGoogle();
+    const wc = registry.get(a.id, 'main')?.webContents;
+    if (!wc || wc.isDestroyed()) return;
+    const resume = async (): Promise<void> => {
+      if (wc.isDestroyed() || !waitsForGoogleSignIn(wc.getURL())) return;
+      const signedIn = await accountSession(a.id, a.service).cookies.get({ url: 'https://accounts.google.com/', name: 'SID' }).catch(() => []);
+      if (signedIn.length && !wc.isDestroyed() && waitsForGoogleSignIn(wc.getURL())) void wc.loadURL(SERVICES.meet.startUrl);
+    };
+    if (wc.isLoadingMainFrame()) wc.once('did-stop-loading', () => void resume());
+    else await resume();
+  }
 
   // --- Assistant (the user's own Claude Code, with Mission Desk's tools) -----------
   let assistantOpen = false;
@@ -1864,6 +1882,16 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
 
   /** Acts on a link decision. Returns true if the original navigation may proceed. */
   function follow(a: Account, decision: LinkDecision): boolean {
+    if (a.service === 'google' && (decision.kind === 'subapp' || decision.kind === 'extra-tab') && isMeetUrl(decision.url)) {
+      // A Meet app signed in as this account takes its meetings, so its icon leads to the call.
+      const s = store.state();
+      const meet = account(meetAppFor(a.id, s.accounts, s.spaces ?? [], (id) => inCall.has(key(id, 'main'))) ?? '');
+      if (meet) {
+        viewManager.ensure(meet, 'main', decision.url);
+        controller.selectAccount(meet.id);
+        return false;
+      }
+    }
     switch (decision.kind) {
       case 'stay':
       case 'auth-popup':
@@ -2308,7 +2336,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     if (barWc && !barWc.isLoading()) barWc.send(IPC.snapshot, snap);
     placeMeetingBar();
     app.dock?.setBadge(dockBadgeText(store.state().accounts.map((a) => unread.get(a.id))));
-    syncGoogle(); // cheap when spaces haven't changed
+    void syncGoogle(); // cheap when spaces haven't changed
   }
 
   function show(a: Account, kind: ViewKind): void {
@@ -2327,6 +2355,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     hibernated.delete(a.id);
     viewManager.show(a, kind);
     push();
+    if (a.service === 'meet') void resumeMeet(a);
   }
 
   function iconMenu(a: Account): Electron.MenuItemConstructorOptions[] {
@@ -3534,7 +3563,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       if (!provider) return;
       const a = account(accountId);
       if (provider === 'meet' && a?.service === 'google') {
-        // In the account's own Meet tab (signed in as the account the meeting belongs to).
+        // In the account's own Meet tab, or its space's Meet app (signed in as the account the meeting belongs to).
         follow(a, routeLink({ service: 'google', url, disposition: 'new-window', busySubApps: busySubApps(a.id) }));
         return;
       }

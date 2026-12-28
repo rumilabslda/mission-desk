@@ -72,6 +72,7 @@ const AUTH_HOSTS: Partial<Record<ServiceId, Set<string>>> = {
   microsoft: new Set(['login.microsoftonline.com', 'login.live.com', 'login.microsoft.com']),
   slack: new Set(['accounts.google.com']), // "Sign in with Google"
   linkedin: new Set(['accounts.google.com', 'appleid.apple.com']),
+  meet: new Set(['accounts.google.com']),
   zoom: new Set(['accounts.google.com', 'appleid.apple.com', 'login.microsoftonline.com', 'login.live.com']), // "Sign in with…"
   notion: new Set(['accounts.google.com', 'appleid.apple.com', 'login.microsoftonline.com', 'login.live.com', 'auth.openai.com']), // …and "with ChatGPT"
   // Any website: "Sign in with Google / Microsoft / Apple".
@@ -268,6 +269,11 @@ export function routeLink({ service, url: raw, disposition, currentUrl, signingI
     const subApp = microsoftSubApp(url);
     if (subApp && !busySubApps.includes(subApp)) return { kind: 'subapp', subApp, url: href };
     return { kind: 'extra-tab', url: href }; // Office files, SharePoint, a mail pop-out, a busy Teams…
+  }
+
+  // Meet on its own: another meeting opens in a tab, never over a call.
+  if (service === 'meet' && isHomeHost('meet', url.hostname)) {
+    return disposition === 'navigate' ? { kind: 'stay' } : { kind: 'extra-tab', url: href };
   }
 
   if (service === 'custom' && isSitePage('custom', url, homeHosts)) {

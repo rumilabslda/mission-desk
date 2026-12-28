@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, desktopCapturer, session, type Session, systemPreferences } from 'electron';
 import type { ServiceId } from '../../shared/types';
-import { googleSignInUserAgent, userAgentFor } from './user-agent';
+import { googleSignInUserAgent, isGoogleApp, userAgentFor } from './user-agent';
 import { isPermissionAllowed, macAccessToAsk, requestSource } from './permissions';
 
 const configured = new Set<string>();
@@ -25,7 +25,7 @@ export function accountSession(accountId: string, service: ServiceId): Session {
 
   const electronUa = electronUserAgent || ses.getUserAgent();
   ses.setUserAgent(userAgentFor(service, electronUa));
-  if (service !== 'google') {
+  if (!isGoogleApp(service)) {
     // "Sign in with Google" inside this app: present the user agent Google's sign-in accepts.
     ses.webRequest.onBeforeSendHeaders({ urls: ['https://accounts.google.com/*'] }, (details, callback) => {
       const ua = googleSignInUserAgent(service, details.url, electronUa);

@@ -29,6 +29,7 @@ const IMAGE_RULES: Record<ServiceId, Rule[]> = {
   telegram: [],
   linkedin: [],
   discord: [],
+  meet: [], // its logo: the person's photo is on the Google account
   zoom: [],
   proton: [],
   icloud: [],

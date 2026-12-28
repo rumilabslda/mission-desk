@@ -43,6 +43,7 @@ export const SERVICE_NAMES: Record<Exclude<ServiceId, 'custom'>, string> = {
   telegram: 'Telegram',
   linkedin: 'LinkedIn',
   discord: 'Discord',
+  meet: 'Google Meet',
   zoom: 'Zoom',
   proton: 'Proton Mail',
   icloud: 'iCloud Mail',
@@ -125,7 +126,7 @@ export function assistantsInPlan(p: Pick<SetupPlan, 'engine' | 'spaces' | 'apps'
 /** Apps with calls (Meet, Teams, Zoom), whose meetings the space's assistant can sum up. */
 export function hasMeetingApps(d: Pick<SetupDraft, 'together' | 'spaces' | 'loose'>): boolean {
   const apps = d.together ? d.loose : d.spaces.flatMap((s) => s.apps);
-  return apps.some((a) => a.service === 'google' || a.service === 'microsoft' || a.service === 'zoom');
+  return apps.some((a) => a.service === 'google' || a.service === 'microsoft' || a.service === 'meet' || a.service === 'zoom');
 }
 
 const named = (apps: DraftApp[]): SetupApp[] => {

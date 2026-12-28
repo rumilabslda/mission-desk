@@ -55,6 +55,7 @@ export const app: Translation<typeof en> = {
   'app.account.hint.telegram': 'Telegram Web. Du scannst einen QR-Code mit deinem Telefon.',
   'app.account.hint.linkedin': 'LinkedIn-Nachrichten und -Feed für ein LinkedIn-Konto.',
   'app.account.hint.discord': 'Discord-Server und -Nachrichten für ein Discord-Konto.',
+  'app.account.hint.meet': 'Google Meet als eigene App, für ein Google-Konto. Eine Google-App hat Meet bereits als Tab.',
   'app.account.hint.zoom': 'Zoom Team Chat, Meetings und Kalender im Web, für ein Zoom-Konto.',
   'app.account.hint.proton': 'Proton Mail für ein Proton-Konto.',
   'app.account.hint.icloud': 'iCloud Mail für einen Apple Account.',

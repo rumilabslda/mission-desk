@@ -10,6 +10,7 @@ export const SERVICE_LABEL: Record<ServiceId, string> = {
   telegram: 'Telegram',
   linkedin: 'LinkedIn',
   discord: 'Discord',
+  meet: 'Google Meet',
   zoom: 'Zoom',
   proton: 'Proton Mail',
   icloud: 'iCloud Mail',

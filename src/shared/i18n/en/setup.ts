@@ -14,6 +14,7 @@ export const setup = {
   'setup.service.telegramWhat': 'Your chats',
   'setup.service.linkedinWhat': 'Messages, feed',
   'setup.service.discordWhat': 'Servers, DMs',
+  'setup.service.meetWhat': 'Video calls',
   'setup.service.zoomWhat': 'Team Chat, meetings',
   'setup.service.notionWhat': 'Pages, wikis',
   'setup.service.protonWhat': 'Private email',

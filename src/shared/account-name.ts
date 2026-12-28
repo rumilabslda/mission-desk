@@ -9,6 +9,7 @@ const SERVICE_NAMES: Record<Exclude<ServiceId, 'custom'>, string> = {
   telegram: 'Telegram',
   linkedin: 'LinkedIn',
   discord: 'Discord',
+  meet: 'Google Meet',
   zoom: 'Zoom',
   proton: 'Proton Mail',
   icloud: 'iCloud Mail',

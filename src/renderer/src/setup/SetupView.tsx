@@ -57,6 +57,7 @@ const SERVICES: {
   { id: "telegram", name: "Telegram", what: t("setup.service.telegramWhat") },
   { id: "linkedin", name: "LinkedIn", what: t("setup.service.linkedinWhat") },
   { id: "discord", name: "Discord", what: t("setup.service.discordWhat") },
+  { id: "meet", name: "Google Meet", what: t("setup.service.meetWhat") },
   { id: "zoom", name: "Zoom", what: t("setup.service.zoomWhat") },
   { id: "notion", name: "Notion", what: t("setup.service.notionWhat") },
   { id: "proton", name: "Proton Mail", what: t("setup.service.protonWhat") },

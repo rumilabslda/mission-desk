@@ -14,6 +14,7 @@ export const setup: Translation<typeof en> = {
   'setup.service.telegramWhat': 'Tus chats',
   'setup.service.linkedinWhat': 'Mensajes, feed',
   'setup.service.discordWhat': 'Servidores, MD',
+  'setup.service.meetWhat': 'Videollamadas',
   'setup.service.zoomWhat': 'Team Chat, reuniones',
   'setup.service.notionWhat': 'Páginas, wikis',
   'setup.service.protonWhat': 'Correo privado',

@@ -19,18 +19,18 @@ export interface SsoGroup {
   members: string[];
 }
 
-interface SsoAccount {
+export interface SsoAccount {
   id: string;
   service: ServiceId;
   spaceId?: string;
 }
 
 /**
- * The apps that offer "Sign in with Google" and get the space's Google sign-in.
+ * The apps that offer "Sign in with Google" (or, like Meet, are Google's own) and get the space's Google sign-in.
  * Not custom apps: any website would get the work Google account. Not Microsoft 365
  * (its own sign-in), WhatsApp (never touched), nor apps without Google sign-in.
  */
-const GOOGLE_SIGN_IN_APPS: ReadonlySet<ServiceId> = new Set<ServiceId>(['slack', 'linkedin', 'zoom', 'notion']);
+const GOOGLE_SIGN_IN_APPS: ReadonlySet<ServiceId> = new Set<ServiceId>(['slack', 'linkedin', 'meet', 'zoom', 'notion']);
 
 /** The groups of accounts that share Google sign-in (only groups of 2 or more). */
 export function ssoGroups(accounts: SsoAccount[], spaces: Space[]): SsoGroup[] {

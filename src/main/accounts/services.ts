@@ -64,6 +64,13 @@ export const SERVICES: Record<ServiceId, ServiceDefinition> = {
     startUrl: 'https://discord.com/app',
     homeHosts: ['discord.com', 'ptb.discord.com', 'canary.discord.com', 'discord.gg'],
   },
+  meet: {
+    label: 'Google Meet',
+    // Through Google's sign-in, which goes straight on to Meet when signed in. Signed out,
+    // meet.google.com itself redirects to a product page instead of asking who you are.
+    startUrl: 'https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmeet.google.com%2F',
+    homeHosts: ['meet.google.com'],
+  },
   zoom: {
     label: 'Zoom',
     // Zoom Workplace on the web: Team Chat, meetings, the Zoom calendar.

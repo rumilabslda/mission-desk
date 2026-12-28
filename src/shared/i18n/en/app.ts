@@ -55,6 +55,7 @@ export const app = {
   'app.account.hint.telegram': 'Telegram Web. You will scan a QR code with your phone.',
   'app.account.hint.linkedin': 'LinkedIn messages and feed for one LinkedIn account.',
   'app.account.hint.discord': 'Discord servers and messages for one Discord account.',
+  'app.account.hint.meet': 'Google Meet as its own app, for one Google account. A Google app already has Meet in a tab.',
   'app.account.hint.zoom': 'Zoom Team Chat, meetings and calendar on the web, for one Zoom account.',
   'app.account.hint.proton': 'Proton Mail for one Proton account.',
   'app.account.hint.icloud': 'iCloud Mail for one Apple Account.',

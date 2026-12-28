@@ -95,6 +95,9 @@ Run with your real accounts before adopting a new version. Tick each line.
 ## Shared Google sign-in (spaces)
 - [ ] A space with a signed-in Gmail and a Slack: Slack's "Sign in with Google" shows the account chooser, not a password prompt.
 - [ ] Add LinkedIn to a space whose Gmail is signed in: LinkedIn's "Sign in with Google" finds Google already signed in (account chooser or one click, no password). Same for Zoom and Notion.
+- [ ] Add Google Meet to a space whose Gmail is signed in: it opens on Meet's home page, already signed in. Added outside a space it asks for the Google account once, then shows Meet (never Google's product page).
+- [ ] With that Meet app, **Join** on a Meet event of the space's Google account, and a Meet link in its Gmail, open in the Meet app. During a call there, another **Join** opens in the Google account's Meet tab and the call goes on. A Google account in another space still uses its own Meet tab.
+- [ ] A call in the Meet app has camera, microphone and screen sharing, and offers the transcription as in the Meet tab.
 - [ ] With Mission Desk full screen: LinkedIn's "Sign in with Google" popup floats over it (not a full-screen page of its own), and once signed in it closes back to LinkedIn, never a black screen.
 - [ ] An "Any website" app in the space does not get the space's Google sign-in (its "Sign in with Google" asks for the email).
 - [ ] Signing out of Google in the space's Gmail: Slack's Google sign-in asks for the email again.

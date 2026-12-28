@@ -103,6 +103,7 @@ describe('the setup flow (renderer)', () => {
   test('meetings are mentioned when a space has an app with calls', () => {
     expect(hasMeetingApps(draft({ spaces: [space('A', [{ key: 'x', service: 'slack' }])] }))).toBe(false);
     expect(hasMeetingApps(draft({ spaces: [space('A', [{ key: 'x', service: 'zoom' }])] }))).toBe(true);
+    expect(hasMeetingApps(draft({ spaces: [space('A', [{ key: 'x', service: 'meet' }])] }))).toBe(true);
     expect(hasMeetingApps(draft({ together: true, loose: [{ key: 'x', service: 'microsoft' }] }))).toBe(true);
     expect(hasMeetingApps(draft({ together: true, spaces: [space('A', [{ key: 'x', service: 'google' }])] }))).toBe(false); // together: the spaces' apps aren't used
   });

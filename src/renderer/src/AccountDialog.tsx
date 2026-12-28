@@ -8,7 +8,7 @@ import { t } from './i18n';
 
 export type DialogState = { mode: 'add' } | { mode: 'edit'; accountId: string };
 
-const SERVICES: ServiceId[] = ['google', 'microsoft', 'slack', 'whatsapp', 'telegram', 'linkedin', 'discord', 'zoom', 'notion', 'proton', 'icloud', 'fastmail', 'custom'];
+const SERVICES: ServiceId[] = ['google', 'microsoft', 'slack', 'whatsapp', 'telegram', 'linkedin', 'discord', 'meet', 'zoom', 'notion', 'proton', 'icloud', 'fastmail', 'custom'];
 const HINT: Record<ServiceId, string> = {
   google: t('app.account.hint.google'),
   slack: t('app.account.hint.slack'),
@@ -17,6 +17,7 @@ const HINT: Record<ServiceId, string> = {
   telegram: t('app.account.hint.telegram'),
   linkedin: t('app.account.hint.linkedin'),
   discord: t('app.account.hint.discord'),
+  meet: t('app.account.hint.meet'),
   zoom: t('app.account.hint.zoom'),
   proton: t('app.account.hint.proton'),
   icloud: t('app.account.hint.icloud'),

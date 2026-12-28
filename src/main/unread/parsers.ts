@@ -111,6 +111,8 @@ export function parseUnread(service: ServiceId, title: string): UnreadCount | nu
       return parseNotion(title);
     case 'custom':
       return parseCustom(title);
+    case 'meet':
+      return null; // calls only: nothing to count
     case 'telegram':
     case 'linkedin':
       return null; // read from the page (src/shared/page-unread.ts)
