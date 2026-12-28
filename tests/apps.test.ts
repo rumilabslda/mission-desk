@@ -196,6 +196,12 @@ describe('Zoom', () => {
     expect(routeLink({ service: 'zoom', url: 'https://example.com/', disposition: 'new-window' })).toEqual({ kind: 'external', url: 'https://example.com/' });
   });
 
+  test('a meeting joined from the calendar opens in a tab of the account, not in the browser', () => {
+    const url = 'https://us02web.zoom.us/j/123456789?pwd=abc';
+    expect(routeLink({ service: 'zoom', url, disposition: 'new-window' })).toEqual({ kind: 'extra-tab', url });
+    expect(routeLink({ service: 'zoom', url, disposition: 'new-window', toBrowser: true })).toEqual({ kind: 'external', url }); // ⌘-click still leaves
+  });
+
   test('meetings in its web client may use the camera and microphone', () => {
     expect(isPermissionAllowed('media', 'https://app.zoom.us/wc/123/join')).toBe(true);
     expect(isPermissionAllowed('media', 'https://zoom.us.evil.example/')).toBe(false);

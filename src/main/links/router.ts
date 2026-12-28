@@ -271,8 +271,8 @@ export function routeLink({ service, url: raw, disposition, currentUrl, signingI
     return { kind: 'extra-tab', url: href }; // Office files, SharePoint, a mail pop-out, a busy Teams…
   }
 
-  // Meet on its own: another meeting opens in a tab, never over a call.
-  if (service === 'meet' && isHomeHost('meet', url.hostname)) {
+  // Meet on its own, and Zoom: another meeting opens in a tab, never over a call.
+  if ((service === 'meet' || service === 'zoom') && isHomeHost(service, url.hostname)) {
     return disposition === 'navigate' ? { kind: 'stay' } : { kind: 'extra-tab', url: href };
   }
 
