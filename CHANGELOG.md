@@ -2,6 +2,22 @@
 
 All notable changes to Mission Desk. Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 Mission Desk is an early preview: a new minor number (0.2.0) adds features and may change how things work, a patch (0.1.1) fixes bugs. 1.0.0 will be the first version ready for everyone.
 
+## 0.2.6 — 2026-12-28
+
+### Google Meet as its own app
+- **Add Google Meet to the sidebar**, from **+** or the setup, with its own icon. In a space with a Google account it uses that account's sign-in; on its own it asks for the Google account once. The Meet tab in Google accounts stays as it was.
+- **Its space's meetings open in it:** **Join**, and Meet links in Gmail or Calendar. While it's in a call, or when it isn't signed in as the same account, they open in the Google account's Meet tab, as before.
+
+### Tabs
+- **A reload button** beside back and forward. If the page asks before being left (a call, unsaved text), Mission Desk asks you first; before, ⌘R did nothing there. After "Can't reach this page", it tries the page again.
+
+### Signing in
+- **Saved passwords on the Mac:** right-click an email or password field and choose **AutoFill → Passwords…** to fill in one saved in Apple's Passwords, with Touch ID. Mission Desk never sees your list of passwords and doesn't store them.
+- The same right-click menu has Cut, Copy and Paste, in any text field and on every system.
+
+### Meetings
+- **Join** on a Zoom meeting opens in the space's Zoom account when the Zoom app isn't installed. Before, it went to the browser.
+
 ## 0.2.5 — 2026-12-26
 
 ### Links
