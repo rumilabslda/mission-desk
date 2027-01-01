@@ -108,7 +108,7 @@ import { parseUnreadCount } from './ipc-validation';
 import { unreadSourceMatches } from '../shared/page-unread';
 import { hasTab, hasTabs, mainIsMail, SERVICE_TABS } from '../shared/tabs';
 import { customHomeHosts, learnSite } from '../shared/custom-site';
-import { bridgeEnv, buildMcpServer, defaultSocketPath, startSocketServer } from './claude/server';
+import { bridgeCommand, type BridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, startSocketServer } from './claude/server';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -431,15 +431,30 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
   const socketPath = (): string =>
     (!app.isPackaged && process.env.MISSIONDESK_SOCKET) || defaultSocketPath(app.getPath('userData'));
 
+  const bridgeTo = (sock: string, token: string): BridgeCommand =>
+    bridgeCommand(
+      { platform: process.platform, packaged: app.isPackaged, home: os.homedir(), exe: app.getPath('exe'), resources: process.resourcesPath, script: path.join(__dirname, 'mcp-bridge.js') },
+      sock,
+      token,
+    );
+
+  /** What Claude must send first on the socket: made once and kept, since it's in Claude's own settings. */
+  const CLAUDE_TOKEN = 'claude-socket';
+  function claudeToken(): string {
+    const kept = secrets.get(CLAUDE_TOKEN);
+    if (kept) return kept;
+    const token = crypto.randomBytes(24).toString('hex');
+    secrets.set(CLAUDE_TOKEN, token);
+    return token;
+  }
+
   function claudeConnectInfo(): ClaudeConnectInfo {
-    const exe = app.getPath('exe');
-    const bridge = path.join(__dirname, 'mcp-bridge.js');
-    const env = bridgeEnv(socketPath(), os.homedir());
-    const envFlags = Object.entries(env).map(([k, v]) => `-e ${k}=${v}`).join(' ');
+    const enabled = !!store.state().claudeEnabled;
+    const b = bridgeTo(socketPath(), (enabled && secrets.get(CLAUDE_TOKEN)) || '');
     return {
-      enabled: !!store.state().claudeEnabled,
-      claudeCode: `claude mcp add missiondesk ${envFlags} -- "${exe}" "${bridge}"`,
-      desktopJson: JSON.stringify({ mcpServers: { missiondesk: { command: exe, args: [bridge], env } } }, null, 2),
+      enabled,
+      claudeCode: claudeCodeCommand(b, process.platform),
+      desktopJson: JSON.stringify({ mcpServers: { missiondesk: b } }, null, 2),
       ...(socketError ? { error: socketError } : {}),
     };
   }
@@ -449,7 +464,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     socketError = undefined;
     if (on && !socketServer) {
       try {
-        socketServer = await startSocketServer(socketPath(), () => claude.session().call);
+        socketServer = await startSocketServer(socketPath(), () => claude.session().call, [], claudeToken());
       } catch (e) {
         socketError = t('main.claude.socketError', { error: (e as Error).message });
         store.setClaudeEnabled(false);
@@ -1317,14 +1332,13 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       const srv = await serverFor(conv.scope);
       const cwd = path.join(app.getPath('userData'), 'assistant', 'codex'); // empty: no project files for Codex to read
       fs.mkdirSync(cwd, { recursive: true });
-      const bridge = path.join(__dirname, 'mcp-bridge.js');
       return createCodexSession(
         {
           spawn: (cmd, args, opts) => spawn(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] }),
           codexPath: lookUpCodex,
           env: envFor(conv.scope, 'codex'),
           cwd,
-          mcp: () => ({ command: app.getPath('exe'), args: [bridge], env: { ELECTRON_RUN_AS_NODE: '1', MISSIONDESK_SOCKET: srv.sock, MISSIONDESK_TOKEN: srv.token } }),
+          mcp: () => bridgeTo(srv.sock, srv.token),
           instructions: systemPrompt,
         },
         { model: c.codexModel, effort: c.effort, ...(conv.sessionId ? { resume: conv.sessionId } : {}) },
@@ -1339,7 +1353,6 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     const srv = await serverFor(conv.scope);
     const cwd = path.join(app.getPath('userData'), 'assistant');
     fs.mkdirSync(cwd, { recursive: true });
-    const bridge = path.join(__dirname, 'mcp-bridge.js');
     return createClaudeCodeSession(
       {
         spawn: (cmd, args, opts) => spawn(cmd, args, { ...opts, stdio: ['pipe', 'pipe', 'pipe'] }),
@@ -1347,9 +1360,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
         env: envFor(conv.scope, 'claude'),
         cwd,
         mcpConfig: () =>
-          JSON.stringify({
-            mcpServers: { missiondesk: { command: app.getPath('exe'), args: [bridge], env: { ELECTRON_RUN_AS_NODE: '1', MISSIONDESK_SOCKET: srv.sock, MISSIONDESK_TOKEN: srv.token } } },
-          }),
+          JSON.stringify({ mcpServers: { missiondesk: bridgeTo(srv.sock, srv.token) } }),
         systemPrompt,
       },
       { model: c.model, effort: c.effort, ...(conv.sessionId ? { resume: conv.sessionId } : {}) },

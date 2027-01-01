@@ -1,6 +1,7 @@
-// Launched by Claude Code / Claude Desktop as a stdio MCP server
-// (the Mission Desk binary with ELECTRON_RUN_AS_NODE=1). It only relays bytes
+// Launched by Claude Code / Claude Desktop as a stdio MCP server on Windows and Linux, and in
+// development (the Mission Desk binary with ELECTRON_RUN_AS_NODE=1). It only relays bytes
 // to the running Mission Desk; all permission checks happen in the app.
+// The installed Mac app uses native/bridge/md-bridge.c instead: keep the two in step.
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +12,7 @@ const socketPath =
 
 const socket = net.createConnection(socketPath);
 socket.on('connect', () => {
-  if (process.env.MISSIONDESK_TOKEN) socket.write(`${process.env.MISSIONDESK_TOKEN}\n`); // private sockets (the in-app assistant)
+  if (process.env.MISSIONDESK_TOKEN) socket.write(`${process.env.MISSIONDESK_TOKEN}\n`);
   process.stdin.pipe(socket);
   socket.pipe(process.stdout);
 });

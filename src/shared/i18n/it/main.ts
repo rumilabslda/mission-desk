@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tutto',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk non può usare il Portachiavi',
+  'main.keychain.detail': 'Gli accessi dei tuoi account sono cifrati con una chiave conservata nel Portachiavi di macOS. Senza di essa andrebbero persi, quindi Mission Desk si chiuderà senza toccarli. Sblocca il Portachiavi, riapri Mission Desk e scegli Consenti sempre se macOS lo chiede.',
+  'main.keychain.quit': 'Esci',
   'main.claude.consentTitle': 'Consentire a Claude di agire in {name} per 30 minuti?',
   'main.claude.consentDetail': 'Claude potrà fare clic e digitare in questo account. Puoi fermarlo in qualsiasi momento con il pulsante Interrompi o con ⌘.',
   'main.claude.allow': 'Consenti',

@@ -135,6 +135,9 @@ export const main = {
   'main.scope.everything': 'Everything',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk can’t use the keychain',
+  'main.keychain.detail': 'Your accounts’ sign-ins are encrypted with a key kept in the macOS keychain. Without it they would be lost, so Mission Desk will quit without touching them. Unlock the keychain, open Mission Desk again and choose Always Allow if macOS asks.',
+  'main.keychain.quit': 'Quit',
   'main.claude.consentTitle': 'Allow Claude to act in {name} for 30 minutes?',
   'main.claude.consentDetail': 'Claude will be able to click and type in this account. Stop it any time with the Stop button or ⌘.',
   'main.claude.allow': 'Allow',

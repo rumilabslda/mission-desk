@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { bridgeEnv, buildMcpServer, defaultSocketPath, startSocketServer } from '../src/main/claude/server';
+import { bridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, isOldBridgeLaunch, startSocketServer } from '../src/main/claude/server';
 import type { ToolResult } from '../src/main/claude/control';
 
 const calls: [string, Record<string, unknown>][] = [];
@@ -130,10 +130,32 @@ test('a socket with a token rejects clients that do not send it first', async ()
   await server.close();
 });
 
-test('the bridge is told where the socket is whenever it is not in the default place', () => {
-  expect(bridgeEnv('/Users/x/Library/Application Support/Mission Desk/claude.sock', '/Users/x')).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
-  expect(bridgeEnv('/var/folders/ab/T/missiondesk-123-claude.sock', '/Users/x')).toEqual({
-    ELECTRON_RUN_AS_NODE: '1',
-    MISSIONDESK_SOCKET: '/var/folders/ab/T/missiondesk-123-claude.sock',
+describe('how Claude is told to reach Mission Desk', () => {
+  const at = { home: '/Users/x', exe: '/Applications/Mission Desk.app/Contents/MacOS/Mission Desk', resources: '/Applications/Mission Desk.app/Contents/Resources', script: '/app/mcp-bridge.js' };
+  const home = '/Users/x/Library/Application Support/Mission Desk/claude.sock';
+
+  test('the installed Mac app uses its own small helper, never the app as a Node runtime', () => {
+    expect(bridgeCommand({ ...at, platform: 'darwin', packaged: true }, home, 'tok')).toEqual({
+      command: '/Applications/Mission Desk.app/Contents/Resources/md-bridge', args: [], env: { MISSIONDESK_TOKEN: 'tok' },
+    });
+  });
+  test('Windows, Linux and development run the script with the app itself', () => {
+    for (const on of [{ platform: 'win32', packaged: true }, { platform: 'linux', packaged: true }, { platform: 'darwin', packaged: false }] as const) {
+      expect(bridgeCommand({ ...at, ...on }, home, 'tok')).toEqual({ command: at.exe, args: [at.script], env: { ELECTRON_RUN_AS_NODE: '1', MISSIONDESK_TOKEN: 'tok' } });
+    }
+  });
+  test('it is told where the socket is whenever it is not in the default place', () => {
+    const sock = '/var/folders/ab/T/missiondesk-123-claude.sock';
+    expect(bridgeCommand({ ...at, platform: 'darwin', packaged: true }, sock, 'tok').env).toEqual({ MISSIONDESK_SOCKET: sock, MISSIONDESK_TOKEN: 'tok' });
+  });
+  test('the Claude Code command replaces an older connection and quotes what it passes', () => {
+    const b = { command: '/Applications/Mission Desk.app/x', args: ['/a b.js'], env: { MISSIONDESK_TOKEN: 'tok' } };
+    expect(claudeCodeCommand(b, 'darwin')).toBe('claude mcp remove missiondesk 2>/dev/null; claude mcp add missiondesk -e "MISSIONDESK_TOKEN=tok" -- "/Applications/Mission Desk.app/x" "/a b.js"');
+    expect(claudeCodeCommand(b, 'win32')).toBe('claude mcp add missiondesk -e "MISSIONDESK_TOKEN=tok" -- "/Applications/Mission Desk.app/x" "/a b.js"');
+  });
+  test('a connection set up before 0.2.7 is recognised, a normal start is not', () => {
+    expect(isOldBridgeLaunch([at.exe, '/Applications/Mission Desk.app/Contents/Resources/app.asar/out/main/mcp-bridge.js'])).toBe(true);
+    expect(isOldBridgeLaunch([at.exe])).toBe(false);
+    expect(isOldBridgeLaunch([at.exe, '--hidden', '/x/other.js'])).toBe(false);
   });
 });

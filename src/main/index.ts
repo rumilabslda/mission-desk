@@ -1,8 +1,12 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { BACKGROUND_SWITCHES } from './views/throttling';
 import { app, autoUpdater as nativeUpdater, BrowserWindow, dialog, Menu } from 'electron';
 import { createStore } from './accounts/store';
 import { createAppController } from './app-controller';
+import { isOldBridgeLaunch } from './claude/server';
+import { refusedSwitch } from './launch-args';
+import { protectCookies } from './cookie-encryption-host';
 import { registerIpc } from './ipc';
 import { buildAppMenu } from './menu/menu';
 import { aboutPanelOptions } from './about-panel';
@@ -10,15 +14,39 @@ import { enablePasskeys, watchPasskeySessions } from './passkeys';
 import { keepFocus } from './views/focus-keeper';
 import { setElectronUserAgent } from './views/session';
 import { chromeUserAgent } from './views/user-agent';
-import { APP_ID, APP_NAME } from '../shared/about';
+import { APP_ID, dataName } from '../shared/about';
 import { loadCatalogs } from '../shared/i18n/catalogs';
 
 loadCatalogs();
 
-// Electron names the data folder and the keychain entry that encrypts cookies ("Mission Desk Safe Storage")
-// after app.name. Changing the name later would sign everyone out of every app. Never change it.
-app.setName(APP_NAME);
-app.setPath('userData', path.join(app.getPath('appData'), APP_NAME));
+if (isOldBridgeLaunch(process.argv)) {
+  process.stderr.write('Mission Desk changed how Claude connects. Connect it again: Mission Desk → Connect Claude….\n');
+  process.exit(1);
+}
+
+// The dev server's address (npm run dev). In a built app it would load someone else's page as Mission Desk's own.
+if (app.isPackaged) delete process.env.ELECTRON_RENDERER_URL;
+
+/** Made by `npm run dist`: an unsigned build for trying things out. */
+function isLocalBuild(): boolean {
+  try {
+    return !!(JSON.parse(fs.readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { localBuild?: boolean }).localBuild;
+  } catch {
+    return false;
+  }
+}
+const released = app.isPackaged && !isLocalBuild();
+
+const refused = released && process.platform === 'darwin' ? refusedSwitch(process.argv) : null;
+if (refused) {
+  process.stderr.write(`Mission Desk doesn't start with ${refused}: it could open your accounts to another program.\n`);
+  process.exit(1);
+}
+
+// Electron names the data folder and the keychain entry that encrypts cookies and keys ("Mission Desk
+// Safe Storage") after app.name. Changing the name later would sign everyone out of every app. Never change it.
+app.setName(dataName(released));
+app.setPath('userData', path.join(app.getPath('appData'), dataName(released)));
 // Windows shows notifications only for an app with an id (the same as the installer's).
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 setElectronUserAgent(app.userAgentFallback);
@@ -26,9 +54,9 @@ app.userAgentFallback = chromeUserAgent(app.userAgentFallback);
 
 for (const s of BACKGROUND_SWITCHES) app.commandLine.appendSwitch(s);
 
-// Development-only switches, ignored in the packaged app.
+// Development-only switches, ignored in released builds.
+if (!released && process.env.MISSIONDESK_USER_DATA) app.setPath('userData', process.env.MISSIONDESK_USER_DATA);
 if (!app.isPackaged) {
-  if (process.env.MISSIONDESK_USER_DATA) app.setPath('userData', process.env.MISSIONDESK_USER_DATA);
   if (process.env.MISSIONDESK_DEBUG_PORT) app.commandLine.appendSwitch('remote-debugging-port', process.env.MISSIONDESK_DEBUG_PORT);
 }
 
@@ -137,6 +165,9 @@ if (!isPrimaryInstance) {
     void controllerRef?.shutdown();
   });
   watchPasskeySessions(); // before any app's session exists
-  app.whenReady().then(createWindow);
+  void app.whenReady().then(async () => {
+    if (await protectCookies()) createWindow();
+    else app.quit();
+  });
   app.on('window-all-closed', () => app.quit());
 }

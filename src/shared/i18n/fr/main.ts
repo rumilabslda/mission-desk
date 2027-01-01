@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tout',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk ne peut pas utiliser le trousseau',
+  'main.keychain.detail': 'Les sessions de vos comptes sont chiffrées avec une clé conservée dans le trousseau de macOS. Sans elle, elles seraient perdues : Mission Desk va donc quitter sans y toucher. Déverrouillez le trousseau, rouvrez Mission Desk et choisissez Toujours autoriser si macOS le demande.',
+  'main.keychain.quit': 'Quitter',
   'main.claude.consentTitle': 'Autoriser Claude à agir dans {name} pendant 30 minutes ?',
   'main.claude.consentDetail': 'Claude pourra cliquer et saisir du texte dans ce compte. Arrêtez-le à tout moment avec le bouton Arrêter ou ⌘.',
   'main.claude.allow': 'Autoriser',

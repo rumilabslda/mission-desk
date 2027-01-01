@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Todo',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk no puede usar el llavero',
+  'main.keychain.detail': 'Las sesiones de tus cuentas están cifradas con una clave guardada en el llavero de macOS. Sin ella se perderían, así que Mission Desk se cerrará sin tocarlas. Desbloquea el llavero, vuelve a abrir Mission Desk y elige Permitir siempre si macOS lo pregunta.',
+  'main.keychain.quit': 'Salir',
   'main.claude.consentTitle': '¿Permitir que Claude actúe en {name} durante 30 minutos?',
   'main.claude.consentDetail': 'Claude podrá hacer clic y escribir en esta cuenta. Puedes detenerlo en cualquier momento con el botón Detener o con ⌘.',
   'main.claude.allow': 'Permitir',

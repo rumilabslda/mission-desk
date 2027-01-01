@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Alles',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk kan de sleutelhanger niet gebruiken',
+  'main.keychain.detail': 'De aanmeldingen van je accounts zijn versleuteld met een sleutel in de macOS-sleutelhanger. Zonder die sleutel zouden ze verloren gaan, dus Mission Desk stopt zonder ze aan te raken. Ontgrendel de sleutelhanger, open Mission Desk opnieuw en kies Altijd toestaan als macOS erom vraagt.',
+  'main.keychain.quit': 'Stop',
   'main.claude.consentTitle': 'Claude 30 minuten laten handelen in {name}?',
   'main.claude.consentDetail': 'Claude kan dan klikken en typen in dit account. Stop hem altijd met de stopknop of ⌘.',
   'main.claude.allow': 'Sta toe',

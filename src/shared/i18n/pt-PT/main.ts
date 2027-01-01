@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tudo',
 
   // Claude acting in an account.
+  'main.keychain.title': 'O Mission Desk não consegue usar o Porta-chaves',
+  'main.keychain.detail': 'As sessões das suas contas estão cifradas com uma chave guardada no Porta-chaves do macOS. Sem ela perder-se-iam, por isso o Mission Desk vai fechar sem lhes tocar. Desbloqueie o Porta-chaves, volte a abrir o Mission Desk e escolha Permitir sempre, se o macOS perguntar.',
+  'main.keychain.quit': 'Sair',
   'main.claude.consentTitle': 'Permitir que o Claude atue em {name} durante 30 minutos?',
   'main.claude.consentDetail': 'O Claude vai poder clicar e escrever nesta conta. Pode pará-lo a qualquer momento com o botão Parar ou com ⌘.',
   'main.claude.allow': 'Permitir',

@@ -135,6 +135,9 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Alles',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk kann den Schlüsselbund nicht verwenden',
+  'main.keychain.detail': 'Die Anmeldungen deiner Konten sind mit einem Schlüssel aus dem macOS-Schlüsselbund verschlüsselt. Ohne ihn gingen sie verloren, deshalb wird Mission Desk beendet, ohne sie anzurühren. Entsperre den Schlüsselbund, öffne Mission Desk erneut und wähle „Immer erlauben“, falls macOS fragt.',
+  'main.keychain.quit': 'Beenden',
   'main.claude.consentTitle': 'Claude erlauben, 30 Minuten lang in {name} zu handeln?',
   'main.claude.consentDetail': 'Claude kann dann in diesem Konto klicken und tippen. Du kannst es jederzeit mit der Taste „Stoppen“ oder mit ⌘. stoppen.',
   'main.claude.allow': 'Erlauben',

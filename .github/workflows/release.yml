@@ -33,9 +33,9 @@ jobs:
           - os: macos-latest
             target: --mac
           - os: windows-latest
-            target: --win
+            target: --win --config electron-builder.win-linux.yml
           - os: ubuntu-latest
-            target: --linux
+            target: --linux --config electron-builder.win-linux.yml
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +73,7 @@ jobs:
           if [ -n "$xc" ]; then sudo xcode-select -s "$xc"; fi
           swift test --package-path native/transcriber
           npm run build:transcriber
+          npm run build:bridge
 
       - name: Build and upload
         run: npx electron-vite build && npx electron-builder ${{ matrix.target }} --publish always
