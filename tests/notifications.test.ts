@@ -28,6 +28,17 @@ test('very long text is truncated', () => {
 });
 
 test('muted accounts do not notify', () => {
-  expect(shouldNotify(acct({ muted: true }))).toBe(false);
-  expect(shouldNotify(acct())).toBe(true);
+  expect(shouldNotify(acct({ muted: true }), 'https://app.slack.com/client')).toBe(false);
+  expect(shouldNotify(acct(), 'https://app.slack.com/client')).toBe(true);
+});
+
+test("only the account's own sites notify under its name (not a site open in a link tab)", () => {
+  expect(shouldNotify(acct(), 'https://evil.example/')).toBe(false);
+  expect(shouldNotify(acct(), 'https://app.slack.com.evil.example/')).toBe(false);
+  expect(shouldNotify(acct({ service: 'google' }), 'https://calendar.google.com/calendar/u/0/r')).toBe(true);
+  expect(shouldNotify(acct({ service: 'google' }), 'https://app.slack.com/client')).toBe(false);
+  const custom = acct({ service: 'custom', url: 'https://app.example.com/' });
+  expect(shouldNotify(custom, 'https://app.example.com/inbox')).toBe(true);
+  expect(shouldNotify(custom, 'https://evil.test/')).toBe(false);
+  for (const url of ['', 'about:blank', 'not a url', 'data:text/html,x']) expect(shouldNotify(acct(), url), url).toBe(false);
 });

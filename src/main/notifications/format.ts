@@ -1,5 +1,6 @@
 import type { Account } from '../../shared/types';
-import { SERVICES } from '../accounts/services';
+import { customHomeHosts } from '../../shared/custom-site';
+import { isHomeHost, SERVICES } from '../accounts/services';
 
 const MAX_SUBTITLE = 200;
 const MAX_BODY = 500;
@@ -17,6 +18,12 @@ export function formatNotification(
   };
 }
 
-export function shouldNotify(account: Account): boolean {
-  return !account.muted;
+/**
+ * A notification carries the account's name, so only the account's own sites (`pageUrl`) may show
+ * one: a site open in a link tab can't pass for Slack or Gmail.
+ */
+export function shouldNotify(account: Account, pageUrl: string): boolean {
+  if (account.muted) return false;
+  const host = URL.parse(pageUrl)?.hostname;
+  return !!host && isHomeHost(account.service, host, account.service === 'custom' ? customHomeHosts(account.url, account.siteMoves) : []);
 }
