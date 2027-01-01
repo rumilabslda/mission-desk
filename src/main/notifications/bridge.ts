@@ -26,7 +26,7 @@ export function registerNotificationBridge(deps: NotificationBridgeDeps): { dism
   ipcMain.on(SERVICE_IPC.notify, (e, payload: { id?: unknown; title?: unknown; body?: unknown; tag?: unknown }) => {
     const owner = deps.registry.accountFor(e.sender.id);
     const account = owner && deps.account(owner.accountId);
-    if (!owner || !account || !shouldNotify(account)) return;
+    if (!owner || !account || !shouldNotify(account, e.senderFrame?.url ?? '')) return;
     const n = new Notification(
       formatNotification(account, { title: payload?.title as string, body: payload?.body as string }),
     );

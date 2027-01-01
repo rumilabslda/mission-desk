@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tutto',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk non può usare il Portachiavi',
+  'main.keychain.detail': 'Gli accessi dei tuoi account sono cifrati con una chiave conservata nel Portachiavi di macOS. Senza di essa andrebbero persi, quindi Mission Desk si chiuderà senza toccarli. Sblocca il Portachiavi, riapri Mission Desk e scegli Consenti sempre se macOS lo chiede.',
+  'main.keychain.quit': 'Esci',
   'main.claude.consentTitle': 'Consentire a Claude di agire in {name} per 30 minuti?',
   'main.claude.consentDetail': 'Claude potrà fare clic e digitare in questo account. Puoi fermarlo in qualsiasi momento con il pulsante Interrompi o con ⌘.',
   'main.claude.allow': 'Consenti',
   'main.claude.deny': 'Rifiuta',
+  'main.claude.pressTitle': 'Consentire all’assistente di premere “{control}” in {name}?',
+  'main.claude.pressDetail': 'Mission Desk chiede prima che l’assistente prema un pulsante che può modificare, condividere o eliminare qualcosa. Se non l’hai chiesto, scegli Rifiuta.',
+  'main.claude.pressDetailLink': 'Questo link apre un altro sito: {site}. Se non l’hai chiesto, scegli Rifiuta.',
   'main.claude.socketError': 'Impossibile aprire la connessione: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Impossibile verificare la presenza di una nuova versione ora. Riprova più tardi.',
   'main.updates.downloadFailed': 'Impossibile scaricare l’aggiornamento. Riprova tra poco.',
   'main.updates.installFailed': 'Impossibile installare l’aggiornamento. Scarica la nuova versione dal sito web.',
+  'main.updates.unverified': 'La versione {version} non è firmata da Rumi Labs, quindi Mission Desk non l’ha installata. Prima di installarla a mano, controlla su {site}.',
   'main.updates.cantUpdate': 'Questa copia di Mission Desk non può aggiornarsi da sola. Scarica l’ultima versione dal sito web.',
 
   // Other windows and pages.

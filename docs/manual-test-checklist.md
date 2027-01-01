@@ -156,3 +156,13 @@ Run with your real accounts before adopting a new version. Tick each line.
 - [ ] Rename a built-in ("Claude Code (this Mac)" → "Claude pessoal"): the space selects show the new name.
 - [ ] Remove a connection a space uses: Mission Desk asks, saying 1 space uses it; that space then says its connection was removed and never answers with another.
 
+
+## Security (the signed Mac build)
+Quit Mission Desk and copy its data folder first (docs/RELEASING.md, "Encrypted cookies: never go back").
+- [ ] Update from the last release: every account is still signed in, also after quitting and opening again. macOS asks nothing about the keychain.
+- [ ] `npx @electron/fuses read --app "/Applications/Mission Desk.app"`: RunAsNode, NODE_OPTIONS and inspect Disabled; EnableCookieEncryption and OnlyLoadAppFromAsar Enabled.
+- [ ] Sign in to a site with a passkey.
+- [ ] Mission Desk → Connect Claude…: run the new command; Claude Code lists the accounts. The space assistant answers about an account, with Claude Code and with Codex.
+- [ ] Ask the assistant to reply to an email: it writes the draft without questions. Ask it to archive or delete one: Mission Desk asks first, and Deny stops it.
+- [ ] Slack, Gmail and Calendar notifications still appear; a site in a link tab can't show one.
+- [ ] Record a meeting: the transcription helper still runs.

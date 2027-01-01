@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tout',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk ne peut pas utiliser le trousseau',
+  'main.keychain.detail': 'Les sessions de vos comptes sont chiffrées avec une clé conservée dans le trousseau de macOS. Sans elle, elles seraient perdues : Mission Desk va donc quitter sans y toucher. Déverrouillez le trousseau, rouvrez Mission Desk et choisissez Toujours autoriser si macOS le demande.',
+  'main.keychain.quit': 'Quitter',
   'main.claude.consentTitle': 'Autoriser Claude à agir dans {name} pendant 30 minutes ?',
   'main.claude.consentDetail': 'Claude pourra cliquer et saisir du texte dans ce compte. Arrêtez-le à tout moment avec le bouton Arrêter ou ⌘.',
   'main.claude.allow': 'Autoriser',
   'main.claude.deny': 'Refuser',
+  'main.claude.pressTitle': 'Laisser l’assistant cliquer sur « {control} » dans {name} ?',
+  'main.claude.pressDetail': 'Mission Desk demande avant que l’assistant clique sur un bouton qui peut modifier, partager ou supprimer quelque chose. Si vous n’avez rien demandé de tel, choisissez Refuser.',
+  'main.claude.pressDetailLink': 'Ce lien ouvre un autre site : {site}. Si vous n’avez rien demandé de tel, choisissez Refuser.',
   'main.claude.socketError': 'Impossible d’ouvrir la connexion : {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Impossible de rechercher une nouvelle version pour le moment. Réessayez plus tard.',
   'main.updates.downloadFailed': 'La mise à jour n’a pas pu être téléchargée. Réessayez dans un instant.',
   'main.updates.installFailed': 'La mise à jour n’a pas pu être installée. Téléchargez plutôt la nouvelle version depuis le site web.',
+  'main.updates.unverified': 'La version {version} n’est pas signée par Rumi Labs : Mission Desk ne l’a donc pas installée. Avant de l’installer à la main, vérifiez sur {site}.',
   'main.updates.cantUpdate': 'Cette copie de Mission Desk ne peut pas se mettre à jour seule. Téléchargez la dernière version depuis le site web.',
 
   // Other windows and pages.

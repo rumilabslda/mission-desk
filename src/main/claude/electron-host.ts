@@ -125,6 +125,26 @@ export function createClaudeIntegration(h: ClaudeHooks) {
     }
   }, 60_000).unref();
 
+  /** A question to the user in front of the window; Deny is the default. */
+  async function ask(message: string, detail: string, signal?: AbortSignal): Promise<boolean> {
+    if (h.win.isMinimized()) h.win.restore();
+    h.win.show();
+    h.win.focus();
+    // Closes by itself if Claude cancels, the connection drops, or nobody answers in a minute.
+    const timeout = AbortSignal.timeout(CONSENT_TIMEOUT_MS);
+    const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const { response } = await dialog.showMessageBox(h.win, {
+      signal: abort,
+      type: 'question',
+      message,
+      detail,
+      buttons: [t('main.claude.allow'), t('main.claude.deny')],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    return response === 0 && !abort.aborted;
+  }
+
   const host: ControlHost = {
     accounts: h.accounts,
     tabs: (id) => {
@@ -153,24 +173,13 @@ export function createClaudeIntegration(h: ClaudeHooks) {
       h.ensure(a, target.kind, target.url);
       return target.kind;
     },
-    async askConsent(a, signal) {
-      if (h.win.isMinimized()) h.win.restore();
-      h.win.show();
-      h.win.focus();
-      // Closes by itself if Claude cancels, the connection drops, or nobody answers in a minute.
-      const timeout = AbortSignal.timeout(CONSENT_TIMEOUT_MS);
-      const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
-      const { response } = await dialog.showMessageBox(h.win, {
-        signal: abort,
-        type: 'question',
-        message: t('main.claude.consentTitle', { name: a.name }),
-        detail: t('main.claude.consentDetail'),
-        buttons: [t('main.claude.allow'), t('main.claude.deny')],
-        defaultId: 1,
-        cancelId: 1,
-      });
-      return response === 0 && !abort.aborted;
-    },
+    askConsent: (a, signal) => ask(t('main.claude.consentTitle', { name: a.name }), t('main.claude.consentDetail'), signal),
+    askPress: (a, control, signal) =>
+      ask(
+        t('main.claude.pressTitle', { control: control.name.slice(0, 80), name: a.name }),
+        control.leavesTo ? t('main.claude.pressDetailLink', { site: control.leavesTo }) : t('main.claude.pressDetail'),
+        signal,
+      ),
     log: (line) => appendLog(path.join(h.userData, 'claude-activity.log'), line),
     unread: h.unread,
   };

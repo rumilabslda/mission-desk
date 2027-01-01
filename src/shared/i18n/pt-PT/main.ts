@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tudo',
 
   // Claude acting in an account.
+  'main.keychain.title': 'O Mission Desk não consegue usar o Porta-chaves',
+  'main.keychain.detail': 'As sessões das suas contas estão cifradas com uma chave guardada no Porta-chaves do macOS. Sem ela perder-se-iam, por isso o Mission Desk vai fechar sem lhes tocar. Desbloqueie o Porta-chaves, volte a abrir o Mission Desk e escolha Permitir sempre, se o macOS perguntar.',
+  'main.keychain.quit': 'Sair',
   'main.claude.consentTitle': 'Permitir que o Claude atue em {name} durante 30 minutos?',
   'main.claude.consentDetail': 'O Claude vai poder clicar e escrever nesta conta. Pode pará-lo a qualquer momento com o botão Parar ou com ⌘.',
   'main.claude.allow': 'Permitir',
   'main.claude.deny': 'Recusar',
+  'main.claude.pressTitle': 'Deixar o assistente carregar em “{control}” em {name}?',
+  'main.claude.pressDetail': 'O Mission Desk pergunta antes de o assistente carregar num botão que possa alterar, partilhar ou eliminar algo. Se não pediu isto, escolha Recusar.',
+  'main.claude.pressDetailLink': 'Esta ligação abre outro site: {site}. Se não pediu isto, escolha Recusar.',
   'main.claude.socketError': 'Não foi possível abrir a ligação: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Não foi possível procurar uma versão nova neste momento. Tente mais tarde.',
   'main.updates.downloadFailed': 'Não foi possível transferir a atualização. Tente novamente daqui a pouco.',
   'main.updates.installFailed': 'Não foi possível instalar a atualização. Em alternativa, transfira a versão nova a partir do site.',
+  'main.updates.unverified': 'A versão {version} não está assinada pela Rumi Labs, por isso o Mission Desk não a instalou. Antes de a instalar à mão, confirme em {site}.',
   'main.updates.cantUpdate': 'Esta cópia do Mission Desk não se consegue atualizar sozinha. Transfira a versão mais recente a partir do site.',
 
   // Other windows and pages.

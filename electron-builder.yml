@@ -10,6 +10,18 @@ directories:
 files:
   - out/**
   - package.json
+# Switches inside Electron, set before signing. electron-builder.win-linux.yml overrides two of them.
+electronFuses:
+  # Otherwise any program could run its own script as Mission Desk, with its access to the keychain.
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  # One-way: a later build without it deletes the encrypted cookies, signing everyone out. Never turn it
+  # off again (src/main/cookie-encryption.ts).
+  enableCookieEncryption: true
+  # The app runs only the code it was signed with.
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 artifactName: Mission-Desk-${version}-${os}-${arch}.${ext}
 
 mac:
@@ -33,6 +45,9 @@ mac:
   extraResources:
     - from: build/bin/md-transcriber
       to: md-transcriber
+    # What Claude and Codex run to reach the app (scripts/build-bridge.sh).
+    - from: build/bin/md-bridge
+      to: md-bridge
   extendInfo:
     NSCameraUsageDescription: Mission Desk uses the camera for video calls in Google Meet, Microsoft Teams, Slack and WhatsApp.
     NSMicrophoneUsageDescription: Mission Desk uses the microphone for calls in Google Meet, Microsoft Teams, Slack and WhatsApp.

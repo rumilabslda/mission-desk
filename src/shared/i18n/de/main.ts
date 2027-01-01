@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Alles',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk kann den Schlüsselbund nicht verwenden',
+  'main.keychain.detail': 'Die Anmeldungen deiner Konten sind mit einem Schlüssel aus dem macOS-Schlüsselbund verschlüsselt. Ohne ihn gingen sie verloren, deshalb wird Mission Desk beendet, ohne sie anzurühren. Entsperre den Schlüsselbund, öffne Mission Desk erneut und wähle „Immer erlauben“, falls macOS fragt.',
+  'main.keychain.quit': 'Beenden',
   'main.claude.consentTitle': 'Claude erlauben, 30 Minuten lang in {name} zu handeln?',
   'main.claude.consentDetail': 'Claude kann dann in diesem Konto klicken und tippen. Du kannst es jederzeit mit der Taste „Stoppen“ oder mit ⌘. stoppen.',
   'main.claude.allow': 'Erlauben',
   'main.claude.deny': 'Ablehnen',
+  'main.claude.pressTitle': 'Darf der Assistent in {name} auf „{control}“ klicken?',
+  'main.claude.pressDetail': 'Mission Desk fragt, bevor der Assistent auf eine Schaltfläche klickt, die etwas ändern, teilen oder löschen kann. Wenn du das nicht wolltest, wähle „Ablehnen“.',
+  'main.claude.pressDetailLink': 'Dieser Link öffnet eine andere Website: {site}. Wenn du das nicht wolltest, wähle „Ablehnen“.',
   'main.claude.socketError': 'Die Verbindung konnte nicht geöffnet werden: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Derzeit kann nicht nach einer neuen Version gesucht werden. Versuche es später erneut.',
   'main.updates.downloadFailed': 'Das Update konnte nicht geladen werden. Versuche es gleich noch einmal.',
   'main.updates.installFailed': 'Das Update konnte nicht installiert werden. Lade die neue Version stattdessen von der Website.',
+  'main.updates.unverified': 'Version {version} ist nicht von Rumi Labs signiert, deshalb hat Mission Desk sie nicht installiert. Sieh auf {site} nach, bevor du sie von Hand installierst.',
   'main.updates.cantUpdate': 'Diese Kopie von Mission Desk kann sich nicht selbst aktualisieren. Lade die neueste Version von der Website.',
 
   // Other windows and pages.

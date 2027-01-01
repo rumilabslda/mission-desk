@@ -1,0 +1,12 @@
+# Windows and Linux: everything in electron-builder.yml, except two of Electron's switches.
+extends: electron-builder.yml
+electronFuses:
+  # Claude and Codex reach the app with a script it runs as Node (src/mcp-bridge/bridge.ts). Turning this off
+  # would protect little here: any program of the same user can already ask these systems for the app's key.
+  runAsNode: true
+  # Not tested on these systems yet, and it can't be undone once an app has run with it.
+  enableCookieEncryption: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true

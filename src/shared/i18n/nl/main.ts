@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Alles',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk kan de sleutelhanger niet gebruiken',
+  'main.keychain.detail': 'De aanmeldingen van je accounts zijn versleuteld met een sleutel in de macOS-sleutelhanger. Zonder die sleutel zouden ze verloren gaan, dus Mission Desk stopt zonder ze aan te raken. Ontgrendel de sleutelhanger, open Mission Desk opnieuw en kies Altijd toestaan als macOS erom vraagt.',
+  'main.keychain.quit': 'Stop',
   'main.claude.consentTitle': 'Claude 30 minuten laten handelen in {name}?',
   'main.claude.consentDetail': 'Claude kan dan klikken en typen in dit account. Stop hem altijd met de stopknop of ⌘.',
   'main.claude.allow': 'Sta toe',
   'main.claude.deny': 'Weiger',
+  'main.claude.pressTitle': 'Mag de assistent op ‘{control}’ klikken in {name}?',
+  'main.claude.pressDetail': 'Mission Desk vraagt het voordat de assistent op een knop klikt die iets kan wijzigen, delen of verwijderen. Heb je hier niet om gevraagd, kies dan Weiger.',
+  'main.claude.pressDetailLink': 'Deze link opent een andere site: {site}. Heb je hier niet om gevraagd, kies dan Weiger.',
   'main.claude.socketError': 'Kan de verbinding niet openen: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Kan nu niet op een nieuwe versie controleren. Probeer het later opnieuw.',
   'main.updates.downloadFailed': 'De update kon niet worden gedownload. Probeer het zo opnieuw.',
   'main.updates.installFailed': 'De update kon niet worden geïnstalleerd. Download de nieuwe versie in plaats daarvan van de website.',
+  'main.updates.unverified': 'Versie {version} is niet ondertekend door Rumi Labs, dus Mission Desk heeft hem niet geïnstalleerd. Kijk eerst op {site} voordat je hem handmatig installeert.',
   'main.updates.cantUpdate': 'Deze kopie van Mission Desk kan zichzelf niet bijwerken. Download de nieuwste versie van de website.',
 
   // Other windows and pages.

@@ -21,6 +21,7 @@ export type UpdateEvent =
   | { type: 'none' }
   | { type: 'progress'; percent: number }
   | { type: 'downloaded'; version: string }
+  | { type: 'unverified'; version: string } // not signed by Rumi Labs: never installed
   | { type: 'error'; message: string };
 
 export function updateMode(platform: string, env: { APPIMAGE?: string }, packaged: boolean): UpdateMode {
@@ -35,6 +36,7 @@ const CHECK_FAILED: MessageKey = 'main.updates.checkFailed';
 const CHECK_FAILED_OTHER: MessageKey = 'main.updates.checkFailedOther';
 const DOWNLOAD_FAILED: MessageKey = 'main.updates.downloadFailed';
 const INSTALL_FAILED: MessageKey = 'main.updates.installFailed';
+const UNVERIFIED: MessageKey = 'main.updates.unverified';
 const CANT_UPDATE: MessageKey = 'main.updates.cantUpdate';
 /** This copy can never update itself: built locally (no app-update.yml) or not signed as the releases are. */
 const CANT_UPDATE_RE = /app-update\.yml|code ?signature|not signed|designated requirement/i;
@@ -57,6 +59,8 @@ export function nextUpdateState(s: UpdateState, e: UpdateEvent, mode: UpdateMode
       return s.kind === 'downloading' ? { ...s, percent: Math.round(Math.max(0, Math.min(100, e.percent))) } : s;
     case 'downloaded':
       return { kind: 'ready', version: e.version };
+    case 'unverified':
+      return { kind: 'error', message: t(UNVERIFIED, { version: e.version, site: new URL(SITE).host }) };
     case 'error':
       if (s.kind === 'error' || s.kind === 'available') return s; // reported twice, or a .deb that already knows
       // macOS checks the downloaded copy's signature before it counts as downloaded.

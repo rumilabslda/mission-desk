@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Tudo',
 
   // Claude acting in an account.
+  'main.keychain.title': 'O Mission Desk não consegue usar as Chaves',
+  'main.keychain.detail': 'As sessões das suas contas são criptografadas com uma chave guardada nas Chaves do macOS. Sem ela, elas se perderiam, então o Mission Desk vai fechar sem tocar nelas. Desbloqueie as Chaves, abra o Mission Desk de novo e escolha Permitir Sempre, se o macOS perguntar.',
+  'main.keychain.quit': 'Encerrar',
   'main.claude.consentTitle': 'Permitir que o Claude aja em {name} por 30 minutos?',
   'main.claude.consentDetail': 'O Claude vai poder clicar e digitar nesta conta. Pare-o a qualquer momento com o botão Parar ou ⌘.',
   'main.claude.allow': 'Permitir',
   'main.claude.deny': 'Negar',
+  'main.claude.pressTitle': 'Deixar o assistente clicar em “{control}” em {name}?',
+  'main.claude.pressDetail': 'O Mission Desk pergunta antes de o assistente clicar em um botão que possa alterar, compartilhar ou excluir algo. Se você não pediu isso, escolha Negar.',
+  'main.claude.pressDetailLink': 'Este link abre outro site: {site}. Se você não pediu isso, escolha Negar.',
   'main.claude.socketError': 'Não foi possível abrir a conexão: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Não foi possível buscar uma versão nova agora. Tente novamente mais tarde.',
   'main.updates.downloadFailed': 'Não foi possível baixar a atualização. Tente novamente em instantes.',
   'main.updates.installFailed': 'Não foi possível instalar a atualização. Baixe a versão nova no site.',
+  'main.updates.unverified': 'A versão {version} não está assinada pela Rumi Labs, então o Mission Desk não a instalou. Antes de instalá-la manualmente, confira em {site}.',
   'main.updates.cantUpdate': 'Esta cópia do Mission Desk não consegue se atualizar sozinha. Baixe a versão mais recente no site.',
 
   // Other windows and pages.

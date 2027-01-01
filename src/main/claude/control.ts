@@ -3,8 +3,9 @@ import { mainIsMail } from '../../shared/tabs';
 import type { Account, UnreadCount, ViewKind } from '../../shared/types';
 import { allows, findAccount, isActTool, type ToolName } from './access';
 import type { Consent } from './consent';
-import { collectScript, focusScript, formatElements, type PageElement, pointScript, READ_SCRIPT } from './elements';
+import { ARROWS_CHANGE, collectScript, describeScript, focusScript, formatElements, type PageElement, pointScript, READ_SCRIPT } from './elements';
 import { logLine } from './log';
+import { pressPolicy, type PressPlace, type PressTarget } from './press-policy';
 import { resolveOpenUrl } from './open-url';
 
 export const MAX_PAGE_TEXT = 40_000;
@@ -30,6 +31,8 @@ export interface ControlHost {
   openUrl(accountId: string, target: { kind: ViewKind | 'extra'; url: string }): Promise<ViewKind>;
   /** Asks the user; resolves false if declined, timed out or `signal` aborts. */
   askConsent(account: Account, signal?: AbortSignal): Promise<boolean>;
+  /** Asks the user before the in-app assistant presses this control (same rules as askConsent). */
+  askPress(account: Account, control: PressTarget, signal?: AbortSignal): Promise<boolean>;
   log(line: string): void;
   unread?(accountId: string): UnreadCount;
 }
@@ -61,13 +64,6 @@ interface RefEntry {
   role: string;
   name: string;
 }
-
-/**
- * Buttons that send a message or email, in the languages people use (the assistant never presses
- * them): anywhere in the name, so "Send (⌘Enter)", "Schedule send" and "Senden" all count.
- */
-const SEND_NAME =
-  /(^|[^\p{L}])(send|senden|absenden|versenden|envoyer|enviar|envia|invia|inviare|verzenden|versturen|verstuur|skicka|sende|wyślij|odeslat|odoslať|küldés|gönder|lähetä|отправить|надіслати|submit|post|publish|publicar|publier|veröffentlichen)($|[^\p{L}])|送信|发送|傳送|보내기|schedule send|programar (envío|envio)/iu;
 
 /** Whether the focused element takes text (Space there types a space; elsewhere it presses a button). */
 const FOCUS_TAKES_TEXT = `/*takes-text*/(() => {
@@ -139,7 +135,8 @@ export function createControlService(host: ControlHost, consent: Consent) {
   }
 
   /**
-   * `neverSend`: refuse anything that sends (Send buttons, Enter, cmd+Enter); for the in-app assistant.
+   * `neverSend`: refuse anything that sends (Send buttons, Enter, cmd+Enter), and ask the user before
+   * pressing anything not known to be harmless (press-policy.ts); for the in-app assistant.
    * `only`: the accounts this session may see at all (a space's assistant sees only its space).
    */
   function session(opts: { neverSend?: boolean; only?: (a: Account) => boolean } = {}) {
@@ -176,6 +173,26 @@ export function createControlService(host: ControlHost, consent: Consent) {
         );
       }
       return point as { x: number; y: number };
+    }
+
+    /** The press policy for a control; fails when it must never be pressed. */
+    function refuseSend(target: PressTarget, a: Account, kind: ViewKind): 'ask' | 'ok' {
+      const where: PressPlace = a.service === 'custom' || kind.startsWith('extra:') ? 'web' : kind === 'main' && mainIsMail(a.service) ? 'mail' : 'app';
+      const policy = pressPolicy(target, where);
+      if (policy !== 'never') return policy;
+      return fail(target.name.trim() ? NO_SEND : "That control has no name, so the assistant won't press it (it could be Send).");
+    }
+
+    /** Judges the control as it is now (not as it was listed), and asks the user unless it's harmless. */
+    async function mayPress(page: PageHandle, entry: RefEntry, a: Account, signal?: AbortSignal): Promise<void> {
+      const describe = (): Promise<PressTarget | null> => page.evalIsolated<PressTarget | null>(describeScript(entry.snapshotId, entry.local));
+      const target = (await describe()) ?? fail('The page changed; call get_elements again.');
+      if (refuseSend(target, a, entry.kind) === 'ok') return;
+      const ok = await host.askPress(a, target, signal).catch(() => false);
+      if (signal?.aborted) fail('Cancelled.');
+      if (!ok) fail(`The user declined pressing "${target.name}" in ${a.name}. Don't try it another way.`);
+      // The user agreed to that control, not to what the page may have put in its place meanwhile.
+      if (JSON.stringify(await describe()) !== JSON.stringify(target)) fail('The page changed; call get_elements again.');
     }
 
     async function run(tool: ToolName, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
@@ -217,11 +234,8 @@ export function createControlService(host: ControlHost, consent: Consent) {
       // Acting tools: which view is decided by the ref (never by what the user happens to look at).
       if (tool === 'click' || tool === 'type') {
         const entry = lookupRef(a, args.ref, args.tab);
-        if (opts.neverSend && tool === 'click') {
-          if (SEND_NAME.test(entry.name)) fail(NO_SEND);
-          // An icon-only button could be Send: without a name it isn't pressed.
-          if (!entry.name.trim() && entry.role !== 'textbox' && entry.role !== 'searchbox' && entry.role !== 'combobox') fail("That control has no name, so the assistant won't press it (it could be Send).");
-        }
+        // Before any question: what get_elements saw is enough to refuse.
+        if (opts.neverSend && tool === 'click') refuseSend({ role: entry.role, name: entry.name, labels: [], leavesTo: null, opensPage: false }, a, entry.kind);
         if (tool === 'type') {
           if (typeof args.text !== 'string') fail('text must be a string.');
           if (!TEXT_ROLES.has(entry.role)) fail(`Ref ${String(args.ref)} is a ${entry.role}, not a text field.`);
@@ -229,6 +243,8 @@ export function createControlService(host: ControlHost, consent: Consent) {
         await ensureConsent(a, signal);
         host.show(a.id, entry.kind);
         const page = await pageFor(a, entry.kind);
+        cp(a.id, tool, signal);
+        if (opts.neverSend && tool === 'click') await mayPress(page, entry, a, signal);
         cp(a.id, tool, signal);
         const p = await pointAt(page, entry);
         cp(a.id, tool, signal);
@@ -253,8 +269,10 @@ export function createControlService(host: ControlHost, consent: Consent) {
         host.show(a.id, kind);
         const page = await pageFor(a, kind);
         cp(a.id, tool, signal);
-        // Space on a focused button presses it (Tab to Send, then Space): only in a text field.
-        if (opts.neverSend && key === 'Space' && !(await page.evalIsolated<boolean>(FOCUS_TAKES_TEXT))) fail(`${NO_SEND} (Space only types into a text field.)`);
+        // Space on a focused button presses it (Tab to Send, then Space), and Delete in a mail list deletes: only in a text field.
+        if (opts.neverSend && ['Space', 'Delete', 'Backspace'].includes(key) && !(await page.evalIsolated<boolean>(FOCUS_TAKES_TEXT))) fail(`${NO_SEND} (${key} only works in a text field.)`);
+        // Arrows move a focused radio button, list or slider to another choice; clicking it would have asked.
+        if (opts.neverSend && /^(Arrow|Page|Home$|End$)/.test(key) && (await page.evalIsolated<boolean>(ARROWS_CHANGE))) fail(`${key} would change the focused control. Click what you want instead.`);
         cp(a.id, tool, signal);
         page.key(key, mods as ('cmd' | 'shift')[]);
         return { text: `Pressed ${[...mods, key].join('+')} in ${a.name}.` };

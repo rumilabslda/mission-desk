@@ -135,10 +135,16 @@ export const main = {
   'main.scope.everything': 'Everything',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk can’t use the keychain',
+  'main.keychain.detail': 'Your accounts’ sign-ins are encrypted with a key kept in the macOS keychain. Without it they would be lost, so Mission Desk will quit without touching them. Unlock the keychain, open Mission Desk again and choose Always Allow if macOS asks.',
+  'main.keychain.quit': 'Quit',
   'main.claude.consentTitle': 'Allow Claude to act in {name} for 30 minutes?',
   'main.claude.consentDetail': 'Claude will be able to click and type in this account. Stop it any time with the Stop button or ⌘.',
   'main.claude.allow': 'Allow',
   'main.claude.deny': 'Deny',
+  'main.claude.pressTitle': 'Let the assistant press “{control}” in {name}?',
+  'main.claude.pressDetail': 'Mission Desk asks before the assistant presses a button that may change, share or delete something. If you didn’t ask for this, choose Deny.',
+  'main.claude.pressDetailLink': 'This link opens another site: {site}. If you didn’t ask for this, choose Deny.',
   'main.claude.socketError': 'Could not open the connection: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main = {
   'main.updates.checkFailedOther': 'Couldn’t check for a new version right now. Try again later.',
   'main.updates.downloadFailed': 'The update couldn’t be downloaded. Try again in a moment.',
   'main.updates.installFailed': 'The update couldn’t be installed. Download the new version from the website instead.',
+  'main.updates.unverified': 'Version {version} isn’t signed by Rumi Labs, so Mission Desk didn’t install it. Before installing it by hand, check {site}.',
   'main.updates.cantUpdate': 'This copy of Mission Desk can’t update itself. Download the latest version from the website.',
 
   // Other windows and pages.

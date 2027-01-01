@@ -2,6 +2,16 @@
 
 All notable changes to Mission Desk. Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 Mission Desk is an early preview: a new minor number (0.2.0) adds features and may change how things work, a patch (0.1.1) fixes bugs. 1.0.0 will be the first version ready for everyone.
 
+## Unreleased
+
+### Security
+- **Your sign-ins are encrypted on the Mac:** the cookies that keep your accounts signed in are now encrypted with a key in the macOS keychain, including the ones saved before. You stay signed in. **Don't open an older version afterwards:** it would sign you out of everything. Other programs can no longer start Mission Desk in ways that would let them into your accounts.
+- **Updates must be signed by Rumi Labs** with a key that isn't on GitHub, on every system. An update without that signature is refused, and Mission Desk says so.
+- **The assistant asks before it presses a button** that could change, share, pay for or delete something, or a link to another site. It still never sends. Moving around and writing drafts work without questions.
+- **Connect Claude again:** if you connected Claude Code or Claude Desktop, do it once more from **Mission Desk → Connect Claude…**. The connection now needs a secret code, so other programs can't use it.
+- **Notifications** under an account's name come only from that account's own sites, not from a site open in a link tab.
+- Updated components with known security problems.
+
 ## 0.2.6 — 2026-12-28
 
 ### Google Meet as its own app

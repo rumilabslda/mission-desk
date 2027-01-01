@@ -17,6 +17,7 @@ Fixes go into the latest release. Please check the problem still happens on the 
 - Mission Desk leaking one account's data to another account, another app, a web page or the network.
 - A web page in Mission Desk reaching Mission Desk's own functions, files or other accounts.
 - The assistant or a connected Claude acting in an app without the permission Mission Desk is meant to ask for.
-- Secrets (such as an OpenRouter key) stored or sent in a way they shouldn't be.
+- An update that isn't signed by Rumi Labs being installed.
+- Secrets (such as an OpenRouter key, or on macOS the cookies that keep you signed in) stored or sent in a way they shouldn't be.
 
 Problems in the services themselves (Google, Microsoft, Slack and so on) should go to those companies.

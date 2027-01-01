@@ -135,10 +135,16 @@ export const main: Translation<typeof en> = {
   'main.scope.everything': 'Todo',
 
   // Claude acting in an account.
+  'main.keychain.title': 'Mission Desk no puede usar el llavero',
+  'main.keychain.detail': 'Las sesiones de tus cuentas están cifradas con una clave guardada en el llavero de macOS. Sin ella se perderían, así que Mission Desk se cerrará sin tocarlas. Desbloquea el llavero, vuelve a abrir Mission Desk y elige Permitir siempre si macOS lo pregunta.',
+  'main.keychain.quit': 'Salir',
   'main.claude.consentTitle': '¿Permitir que Claude actúe en {name} durante 30 minutos?',
   'main.claude.consentDetail': 'Claude podrá hacer clic y escribir en esta cuenta. Puedes detenerlo en cualquier momento con el botón Detener o con ⌘.',
   'main.claude.allow': 'Permitir',
   'main.claude.deny': 'Denegar',
+  'main.claude.pressTitle': '¿Dejar que el asistente pulse «{control}» en {name}?',
+  'main.claude.pressDetail': 'Mission Desk pregunta antes de que el asistente pulse un botón que pueda cambiar, compartir o eliminar algo. Si no lo has pedido, elige Denegar.',
+  'main.claude.pressDetailLink': 'Este enlace abre otro sitio: {site}. Si no lo has pedido, elige Denegar.',
   'main.claude.socketError': 'No se ha podido abrir la conexión: {error}',
 
   // Adding a skill by link (Settings → Skills).
@@ -162,6 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Ahora mismo no se puede buscar una versión nueva. Inténtalo más tarde.',
   'main.updates.downloadFailed': 'No se ha podido descargar la actualización. Inténtalo de nuevo en un momento.',
   'main.updates.installFailed': 'No se ha podido instalar la actualización. Descarga la versión nueva desde el sitio web.',
+  'main.updates.unverified': 'La versión {version} no está firmada por Rumi Labs, así que Mission Desk no la ha instalado. Antes de instalarla a mano, compruébalo en {site}.',
   'main.updates.cantUpdate': 'Esta copia de Mission Desk no puede actualizarse sola. Descarga la última versión desde el sitio web.',
 
   // Other windows and pages.

@@ -84,9 +84,72 @@ export function bridgeDefaultSocket(home: string): string {
   return path.join(home, 'Library', 'Application Support', APP_NAME, 'claude.sock');
 }
 
-/** The environment Claude Code / Claude Desktop must give the bridge to reach `socketPath`. */
-export function bridgeEnv(socketPath: string, home: string): Record<string, string> {
-  return { ELECTRON_RUN_AS_NODE: '1', ...(socketPath !== bridgeDefaultSocket(home) ? { MISSIONDESK_SOCKET: socketPath } : {}) };
+export interface BridgePlace {
+  platform: NodeJS.Platform;
+  packaged: boolean;
+  home: string;
+  /** Mission Desk's own program. */
+  exe: string;
+  /** The packaged app's resources folder. */
+  resources: string;
+  /** mcp-bridge.js. */
+  script: string;
+}
+export interface BridgeCommand {
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+}
+
+/**
+ * What an assistant runs to reach `socketPath`. On macOS the installed app refuses to run scripts as
+ * Node (the RunAsNode fuse, electron-builder.yml), so the relay is a small program of its own, md-bridge.
+ */
+export function bridgeCommand(at: BridgePlace, socketPath: string, token: string): BridgeCommand {
+  const env = { ...(socketPath !== bridgeDefaultSocket(at.home) ? { MISSIONDESK_SOCKET: socketPath } : {}), MISSIONDESK_TOKEN: token };
+  if (at.platform === 'darwin' && at.packaged) return { command: path.posix.join(at.resources, 'md-bridge'), args: [], env };
+  return { command: at.exe, args: [at.script], env: { ELECTRON_RUN_AS_NODE: '1', ...env } };
+}
+
+/** The Terminal command that connects Claude Code, replacing a connection made before. */
+export function claudeCodeCommand(b: BridgeCommand, platform: NodeJS.Platform): string {
+  const env = Object.entries(b.env).map(([k, v]) => `-e "${k}=${v}"`).join(' ');
+  const add = `claude mcp add missiondesk ${env} -- ${[b.command, ...b.args].map((x) => `"${x}"`).join(' ')}`;
+  // Two lines: PowerShell and the Command Prompt don't share a way to join commands.
+  return platform === 'win32' ? `claude mcp remove missiondesk\n${add}` : `claude mcp remove missiondesk 2>/dev/null; ${add}`;
+}
+
+const TOKEN = /^[0-9a-f]{48}$/;
+
+/** What Claude must send first on claude.sock, or '' when there's none yet. */
+export function readToken(file: string): string {
+  try {
+    const token = fs.readFileSync(file, 'utf8').trim();
+    return TOKEN.test(token) ? token : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The same, made the first time and kept, since Claude has it in its own settings. A private file, not the
+ * keychain: Claude's settings hold it readable anyway, and some Linux desktops have no keychain.
+ */
+export function keptToken(file: string): string {
+  const kept = readToken(file);
+  if (kept) return kept;
+  const token = crypto.randomBytes(24).toString('hex');
+  fs.rmSync(file, { force: true }); // so the mode applies
+  fs.writeFileSync(file, token, { mode: 0o600 });
+  return token;
+}
+
+/**
+ * A Claude connected before 0.2.7 still runs this app as Node with mcp-bridge.js. Where that is off, the
+ * app itself would start instead (and come to the front each time Claude opens).
+ */
+export function isOldBridgeLaunch(argv: readonly string[]): boolean {
+  return /[\\/]mcp-bridge\.js$/.test(argv[1] ?? '');
 }
 
 /** macOS refuses Unix socket paths of 104 bytes or more. */

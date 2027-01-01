@@ -68,7 +68,7 @@ Development-only environment variables (ignored in built apps):
 
 | Variable | Effect |
 |---|---|
-| `MISSIONDESK_USER_DATA` | Use another data folder instead of your real one |
+| `MISSIONDESK_USER_DATA` | Use another data folder instead of `Mission Desk Dev` (`Mission Desk Local` for `npm run dist`) |
 | `MISSIONDESK_DEBUG_PORT` | Open a Chrome DevTools remote-debugging port |
 | `MISSIONDESK_IDLE_MS` | Override the 10-minute sleep time for unused pages |
 
