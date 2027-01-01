@@ -2,7 +2,7 @@
 
 All notable changes to Mission Desk. Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 Mission Desk is an early preview: a new minor number (0.2.0) adds features and may change how things work, a patch (0.1.1) fixes bugs. 1.0.0 will be the first version ready for everyone.
 
-## Unreleased
+## 0.2.7 — 2027-01-01
 
 ### Security
 - **Your sign-ins are encrypted on the Mac:** the cookies that keep your accounts signed in are now encrypted with a key in the macOS keychain, including the ones saved before. You stay signed in. **Don't open an older version afterwards:** it would sign you out of everything. Other programs can no longer start Mission Desk in ways that would let them into your accounts.
