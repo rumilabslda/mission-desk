@@ -1,6 +1,12 @@
 import fs from 'node:fs';
-import { autoUpdater } from 'electron-updater';
+import { net } from 'electron';
+import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import { nextUpdateState, type UpdateEvent, type UpdateMode, type UpdateState } from '../../shared/updates';
+import { UPDATE_KEYS } from './keys';
+import { SIGNATURES_FILE, verifyUpdate } from './signature';
+import { handleAvailable } from './verified-download';
+
+const RELEASES = 'https://github.com/rumilabslda/mission-desk/releases/download'; // electron-builder.yml, "publish"
 
 const FIRST_CHECK_MS = 60_000; // a minute after launch, so it never slows the start
 const EVERY_MS = 6 * 60 * 60_000;
@@ -17,7 +23,8 @@ export interface Updater {
 
 /**
  * Updates from Mission Desk's GitHub releases (the latest-*.yml files the release workflow uploads).
- * Nothing is sent but the request for those files.
+ * Nothing is sent but the request for those files. Each version must be signed with a key GitHub never
+ * has (signature.ts), so whoever gets into the repository can't send an update to installed copies.
  */
 export function createUpdater(deps: { mode: UpdateMode; logFile: string; enabled(): boolean; onChange(s: UpdateState): void }): Updater {
   let state: UpdateState = { kind: 'idle' };
@@ -32,7 +39,14 @@ export function createUpdater(deps: { mode: UpdateMode; logFile: string; enabled
     return { state: () => state, check: () => {}, install: () => {}, start: () => {} };
   }
 
-  autoUpdater.autoDownload = deps.mode === 'auto';
+  async function verify(info: UpdateInfo): Promise<boolean> {
+    const r = await net.fetch(`${RELEASES}/v${encodeURIComponent(info.version)}/${SIGNATURES_FILE}`, { cache: 'no-store' });
+    if (r.status === 404) return false; // published without a signature
+    if (!r.ok) throw new Error(`update signature: HTTP ${r.status}`);
+    return verifyUpdate(info, (await r.text()).slice(0, 10_000), UPDATE_KEYS);
+  }
+
+  autoUpdater.autoDownload = false; // handleAvailable starts it, once the signature is checked
   autoUpdater.autoInstallOnAppQuit = deps.mode === 'auto'; // a downloaded update also installs on a normal quit
   // Warnings and errors only, in updates.log (the data folder), to understand a report; kept small.
   const log = (level: string, msg: unknown): void => {
@@ -44,7 +58,17 @@ export function createUpdater(deps: { mode: UpdateMode; logFile: string; enabled
     }
   };
   autoUpdater.logger = { info: () => {}, debug: () => {}, warn: (m: unknown) => log('warn', m), error: (m: unknown) => log('error', m) };
-  autoUpdater.on('update-available', (info) => apply({ type: 'available', version: info.version }));
+  autoUpdater.on('update-available', (info) => {
+    void handleAvailable(info, {
+      mode: deps.mode,
+      verify: () => verify(info),
+      apply: (e) => {
+        if (e.type === 'unverified') log('error', `${e.version} is not signed with a known key; not installed`);
+        apply(e);
+      },
+      download: () => autoUpdater.downloadUpdate(),
+    });
+  });
   autoUpdater.on('update-not-available', () => apply({ type: 'none' }));
   autoUpdater.on('download-progress', (p) => apply({ type: 'progress', percent: p.percent }));
   autoUpdater.on('update-downloaded', (info) => apply({ type: 'downloaded', version: info.version }));

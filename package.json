@@ -18,7 +18,9 @@
     "dist": "npm run build:transcriber && npm run build:bridge && electron-vite build && electron-builder --mac dir -c.mac.identity=null -c.extraMetadata.localBuild=true -c.electronFuses.resetAdHocDarwinSignature=true",
     "dist:mac": "npm run build:transcriber && npm run build:bridge && electron-vite build && electron-builder --mac",
     "dist:win": "electron-vite build && electron-builder --win --config electron-builder.win-linux.yml",
-    "dist:linux": "electron-vite build && electron-builder --linux --config electron-builder.win-linux.yml"
+    "dist:linux": "electron-vite build && electron-builder --linux --config electron-builder.win-linux.yml",
+    "update-key": "node scripts/update-signing.mjs new-key",
+    "sign-update": "node scripts/update-signing.mjs sign"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -29,6 +31,7 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "happy-dom": "^21.0.4",
+    "js-yaml": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
