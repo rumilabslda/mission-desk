@@ -10,6 +10,9 @@ on:
 permissions:
   contents: write # to create the draft release and upload files
 
+# The builds run in the "release" environment: GitHub waits there for a maintainer's approval, and only
+# they can read the signing secrets (docs/RELEASING.md, "Protecting releases on GitHub").
+
 jobs:
   # One draft release, made before the builds: three jobs creating it at once could make two drafts,
   # and the one published would miss a platform's files (and its update file).
@@ -26,6 +29,7 @@ jobs:
 
   build:
     needs: draft
+    environment: release
     strategy:
       fail-fast: false
       matrix:
@@ -38,11 +42,12 @@ jobs:
             target: --linux --config electron-builder.win-linux.yml
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
-          cache: npm
+          persist-credentials: false # the packages npm installs next can't push with it
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22 # no npm cache: a release installs only what package-lock.json names, from npm itself
       - run: npm ci
 
       - name: The tag matches package.json
@@ -50,6 +55,9 @@ jobs:
         run: |
           v="$(node -p "require('./package.json').version")"
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
+
+      - name: Installed copies can check later updates
+        run: node scripts/update-signing.mjs check
 
       - run: npm run typecheck
       - run: npm test
@@ -84,5 +92,5 @@ jobs:
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERT_PASSWORD || '' }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          # Windows and Linux builds are not signed for now.
+          # Windows and Linux installers are not signed for now; updates are, by hand (npm run sign-update).
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' }}

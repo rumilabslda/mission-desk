@@ -30,4 +30,15 @@ describe('how the app is built', () => {
     expect(read('.github/workflows/release.yml')).toContain('npm run build:bridge');
     expect(scripts.dist).toContain('-c.extraMetadata.localBuild=true');
   });
+  test('workflows run only actions pinned to a commit: a moved tag could reach the signing secrets', () => {
+    for (const f of fs.readdirSync('.github/workflows')) {
+      for (const [, ref] of read(`.github/workflows/${f}`).matchAll(/uses:\s*(\S+)/g)) expect(ref, f).toMatch(/@[0-9a-f]{40}$/);
+    }
+  });
+  test('a release waits for approval before it gets the secrets, and needs the update key', () => {
+    const jobs = (yaml.load(read('.github/workflows/release.yml')) as { jobs: Record<string, { environment?: string; permissions?: object }> }).jobs;
+    expect(jobs.build.environment).toBe('release');
+    expect(JSON.stringify(jobs.draft).match(/secrets\.\w+/g)).toEqual(['secrets.GITHUB_TOKEN']); // runs before the approval
+    expect(read('.github/workflows/release.yml')).toContain('update-signing.mjs check');
+  });
 });
