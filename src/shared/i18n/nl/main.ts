@@ -168,7 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Kan nu niet op een nieuwe versie controleren. Probeer het later opnieuw.',
   'main.updates.downloadFailed': 'De update kon niet worden gedownload. Probeer het zo opnieuw.',
   'main.updates.installFailed': 'De update kon niet worden geïnstalleerd. Download de nieuwe versie in plaats daarvan van de website.',
-  'main.updates.unverified': 'Versie {version} is niet ondertekend door Rumi Labs, dus Mission Desk heeft hem niet geïnstalleerd. Installeer hem niet handmatig.',
+  'main.updates.unverified': 'Versie {version} is niet ondertekend door Rumi Labs, dus Mission Desk heeft hem niet geïnstalleerd. Kijk eerst op {site} voordat je hem handmatig installeert.',
   'main.updates.cantUpdate': 'Deze kopie van Mission Desk kan zichzelf niet bijwerken. Download de nieuwste versie van de website.',
 
   // Other windows and pages.

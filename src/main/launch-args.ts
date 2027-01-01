@@ -7,6 +7,10 @@ const FINE = /^(-psn_|-Apple[A-Z]|-NS[A-Z]|--disable-gpu$)/;
  * started Mission Desk with them, past the keychain. The app needs none.
  */
 export function refusedSwitch(argv: readonly string[]): string | null {
-  const found = argv.slice(1).find((a) => a.startsWith('-') && !FINE.test(a));
+  // Chromium trims each argument before it looks for switches.
+  const found = argv
+    .slice(1)
+    .map((a) => a.trim())
+    .find((a) => a.startsWith('-') && !FINE.test(a));
   return found ? found.split('=')[0].toLowerCase() : null;
 }

@@ -3,9 +3,9 @@ import { mainIsMail } from '../../shared/tabs';
 import type { Account, UnreadCount, ViewKind } from '../../shared/types';
 import { allows, findAccount, isActTool, type ToolName } from './access';
 import type { Consent } from './consent';
-import { collectScript, describeScript, focusScript, formatElements, type PageElement, pointScript, READ_SCRIPT } from './elements';
+import { ARROWS_CHANGE, collectScript, describeScript, focusScript, formatElements, type PageElement, pointScript, READ_SCRIPT } from './elements';
 import { logLine } from './log';
-import { pressPolicy, type PressTarget } from './press-policy';
+import { pressPolicy, type PressPlace, type PressTarget } from './press-policy';
 import { resolveOpenUrl } from './open-url';
 
 export const MAX_PAGE_TEXT = 40_000;
@@ -177,7 +177,8 @@ export function createControlService(host: ControlHost, consent: Consent) {
 
     /** The press policy for a control; fails when it must never be pressed. */
     function refuseSend(target: PressTarget, a: Account, kind: ViewKind): 'ask' | 'ok' {
-      const policy = pressPolicy(target, kind === 'main' && mainIsMail(a.service));
+      const where: PressPlace = a.service === 'custom' || kind.startsWith('extra:') ? 'web' : kind === 'main' && mainIsMail(a.service) ? 'mail' : 'app';
+      const policy = pressPolicy(target, where);
       if (policy !== 'never') return policy;
       return fail(target.name.trim() ? NO_SEND : "That control has no name, so the assistant won't press it (it could be Send).");
     }
@@ -234,7 +235,7 @@ export function createControlService(host: ControlHost, consent: Consent) {
       if (tool === 'click' || tool === 'type') {
         const entry = lookupRef(a, args.ref, args.tab);
         // Before any question: what get_elements saw is enough to refuse.
-        if (opts.neverSend && tool === 'click') refuseSend({ role: entry.role, name: entry.name, labels: [], leavesTo: null }, a, entry.kind);
+        if (opts.neverSend && tool === 'click') refuseSend({ role: entry.role, name: entry.name, labels: [], leavesTo: null, opensPage: false }, a, entry.kind);
         if (tool === 'type') {
           if (typeof args.text !== 'string') fail('text must be a string.');
           if (!TEXT_ROLES.has(entry.role)) fail(`Ref ${String(args.ref)} is a ${entry.role}, not a text field.`);
@@ -270,6 +271,8 @@ export function createControlService(host: ControlHost, consent: Consent) {
         cp(a.id, tool, signal);
         // Space on a focused button presses it (Tab to Send, then Space), and Delete in a mail list deletes: only in a text field.
         if (opts.neverSend && ['Space', 'Delete', 'Backspace'].includes(key) && !(await page.evalIsolated<boolean>(FOCUS_TAKES_TEXT))) fail(`${NO_SEND} (${key} only works in a text field.)`);
+        // Arrows move a focused radio button, list or slider to another choice; clicking it would have asked.
+        if (opts.neverSend && /^(Arrow|Page|Home$|End$)/.test(key) && (await page.evalIsolated<boolean>(ARROWS_CHANGE))) fail(`${key} would change the focused control. Click what you want instead.`);
         cp(a.id, tool, signal);
         page.key(key, mods as ('cmd' | 'shift')[]);
         return { text: `Pressed ${[...mods, key].join('+')} in ${a.name}.` };

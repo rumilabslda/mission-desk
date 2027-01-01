@@ -60,7 +60,7 @@ export function nextUpdateState(s: UpdateState, e: UpdateEvent, mode: UpdateMode
     case 'downloaded':
       return { kind: 'ready', version: e.version };
     case 'unverified':
-      return { kind: 'error', message: t(UNVERIFIED, { version: e.version }) };
+      return { kind: 'error', message: t(UNVERIFIED, { version: e.version, site: new URL(SITE).host }) };
     case 'error':
       if (s.kind === 'error' || s.kind === 'available') return s; // reported twice, or a .deb that already knows
       // macOS checks the downloaded copy's signature before it counts as downloaded.

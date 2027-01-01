@@ -108,7 +108,7 @@ import { parseUnreadCount } from './ipc-validation';
 import { unreadSourceMatches } from '../shared/page-unread';
 import { hasTab, hasTabs, mainIsMail, SERVICE_TABS } from '../shared/tabs';
 import { customHomeHosts, learnSite } from '../shared/custom-site';
-import { bridgeCommand, type BridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, startSocketServer } from './claude/server';
+import { bridgeCommand, type BridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, keptToken, readToken, startSocketServer } from './claude/server';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -438,19 +438,11 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
       token,
     );
 
-  /** What Claude must send first on the socket: made once and kept, since it's in Claude's own settings. */
-  const CLAUDE_TOKEN = 'claude-socket';
-  function claudeToken(): string {
-    const kept = secrets.get(CLAUDE_TOKEN);
-    if (kept) return kept;
-    const token = crypto.randomBytes(24).toString('hex');
-    secrets.set(CLAUDE_TOKEN, token);
-    return token;
-  }
+  const claudeTokenFile = path.join(app.getPath('userData'), 'claude-token');
 
   function claudeConnectInfo(): ClaudeConnectInfo {
     const enabled = !!store.state().claudeEnabled;
-    const b = bridgeTo(socketPath(), (enabled && secrets.get(CLAUDE_TOKEN)) || '');
+    const b = bridgeTo(socketPath(), enabled ? readToken(claudeTokenFile) : '');
     return {
       enabled,
       claudeCode: claudeCodeCommand(b, process.platform),
@@ -464,7 +456,7 @@ export function createAppController({ win, store, preloadPath, uiPreloadPath }: 
     socketError = undefined;
     if (on && !socketServer) {
       try {
-        socketServer = await startSocketServer(socketPath(), () => claude.session().call, [], claudeToken());
+        socketServer = await startSocketServer(socketPath(), () => claude.session().call, [], keptToken(claudeTokenFile));
       } catch (e) {
         socketError = t('main.claude.socketError', { error: (e as Error).message });
         store.setClaudeEnabled(false);

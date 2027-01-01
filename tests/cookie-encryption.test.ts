@@ -62,8 +62,9 @@ describe('once per account, before any page opens', () => {
   });
 });
 
-// A build that doesn't encrypt cookies deletes the encrypted ones it finds: it must never open the real folder.
-test('only released builds use the real data folder and keychain entry', () => {
-  expect(dataName(true)).toBe('Mission Desk');
-  expect(dataName(false)).toBe('Mission Desk Dev');
+// A build that doesn't encrypt cookies deletes the encrypted ones it finds: each kind keeps its own folder.
+test('released, local and development builds never share a data folder or keychain entry', () => {
+  expect(dataName({ packaged: true, localBuild: false })).toBe('Mission Desk');
+  expect(dataName({ packaged: true, localBuild: true })).toBe('Mission Desk Local');
+  expect(dataName({ packaged: false, localBuild: false })).toBe('Mission Desk Dev');
 });

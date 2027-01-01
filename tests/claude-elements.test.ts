@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { collectScript, describeScript, focusScript, formatElements, pointScript, READ_SCRIPT } from '../src/main/claude/elements';
+import { collectScript, ARROWS_CHANGE, describeScript, focusScript, formatElements, pointScript, READ_SCRIPT } from '../src/main/claude/elements';
 
 test('one line per element', () => {
   expect(formatElements([{ ref: 1, role: 'button', name: 'Send' }])).toBe('[1] button "Send"');
@@ -55,7 +55,7 @@ describe('what a control is right before it is pressed', () => {
     return (0, eval)(describeScript(id, 7));
   };
   test('its role, name and every label on it', () => {
-    expect(describeEl('<button aria-label="Done" title="Send now">ok</button>', 'button')).toEqual({ role: 'button', name: 'Done', labels: ['Done', 'Send now', 'ok'], leavesTo: null });
+    expect(describeEl('<button aria-label="Done" title="Send now">ok</button>', 'button')).toEqual({ role: 'button', name: 'Done', labels: ['Done', 'Send now', 'ok'], leavesTo: null, opensPage: false });
   });
   test('the button around it counts too', () => {
     expect(describeEl('<div role="button" aria-label="Send"><a href="/x" id="in">Go</a></div>', '#in')).toMatchObject({ name: 'Go', labels: ['Go', 'Send'] });
@@ -65,6 +65,16 @@ describe('what a control is right before it is pressed', () => {
     expect(describeEl(`<a href="${location.origin === 'null' ? '#x' : location.origin + '/x'}">Open</a>`, 'a')).toMatchObject({ leavesTo: null });
     expect(describeEl('<a href="https://evil.example/"><span role="button" id="in">Open</span></a>', '#in')).toMatchObject({ leavesTo: 'evil.example' });
   });
+  test('only a plain address on the same site opens a page', () => {
+    const opens = (href: string): unknown => (describeEl(`<base href="${location.href}"><a href="${href}">x</a>`, 'a') as { opensPage: boolean }).opensPage;
+    expect(opens('/inbox')).toBe(true);
+    expect(opens('#inbox')).toBe(true);
+    expect(opens('post.php?action=trash')).toBe(false); // may act just by being opened
+    expect(opens('#')).toBe(false); // a button dressed as a link
+    expect(opens('javascript:go()')).toBe(false);
+    expect(opens('https://evil.example/x')).toBe(false);
+    expect((describeEl('<span role="link">x</span>', 'span') as { opensPage: boolean }).opensPage).toBe(false);
+  });
   test('long text inside (an email row) is not a label', () => {
     expect((describeEl(`<div role="link" aria-label="Report">${'please send it '.repeat(10)}</div>`, 'div') as { labels: string[] }).labels).toEqual(['Report']);
   });
@@ -72,4 +82,14 @@ describe('what a control is right before it is pressed', () => {
     expect(describeEl('<p></p>', 'button')).toBeNull();
     expect(describeEl('<button>x</button>', 'button', 6)).toBeNull();
   });
+});
+
+test('which focused controls the arrow keys would change', () => {
+  const changes = (html: string): unknown => {
+    document.body.innerHTML = html;
+    document.querySelector<HTMLElement>('body > *')!.focus();
+    return (0, eval)(ARROWS_CHANGE);
+  };
+  for (const html of ['<input type="radio">', '<input type="range">', '<select><option>a</select>', '<div role="radio" tabindex="0"></div>', '<div role="slider" tabindex="0"></div>', '<div role="listbox" tabindex="0"></div>']) expect(changes(html), html).toBe(true);
+  for (const html of ['<input type="text">', '<textarea></textarea>', '<button>x</button>', '<p>x</p>', '<input role="combobox">']) expect(changes(html), html).toBe(false);
 });

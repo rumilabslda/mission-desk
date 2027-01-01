@@ -13,10 +13,11 @@ interface FakePage extends PageHandle {
   point: { x: number; y: number } | { error: string };
   focused: boolean;
   takesText: boolean;
+  arrowsChange: boolean;
   elements: { ref: number; role: string; name: string }[];
   scripts: string[];
   /** What the control is now, when it changed since get_elements. */
-  now?: { role: string; name: string; labels: string[]; leavesTo: string | null } | null;
+  now?: { role: string; name: string; labels: string[]; leavesTo: string | null; opensPage: boolean } | null;
 }
 
 type Opts = { consent?: boolean | Promise<boolean>; press?: boolean; onPressAsked?: () => void; pageError?: Error; text?: string; pageDelay?: Promise<void> };
@@ -31,7 +32,7 @@ function setup(opts: Opts = {}) {
   const consentSignals: (AbortSignal | undefined)[] = [];
   const makePage = (): FakePage => {
     const page: FakePage = {
-      clicks: [], inserted: [], keys: [], scripts: [], point: { x: 10, y: 20 }, focused: true, takesText: true,
+      clicks: [], inserted: [], keys: [], scripts: [], point: { x: 10, y: 20 }, focused: true, takesText: true, arrowsChange: false,
       elements: [{ ref: 1, role: 'textbox', name: 'Message' }, { ref: 2, role: 'button', name: 'Send' }],
       url: () => 'https://mail.google.com/mail/u/0/#inbox',
       title: () => 'Inbox (2) - user@example.com - Gmail',
@@ -44,8 +45,9 @@ function setup(opts: Opts = {}) {
         if (code.includes('/*describe*/')) {
           if (page.now !== undefined) return page.now as T;
           const el = page.elements.find((e) => code.includes(`st.map.get(${e.ref})`));
-          return (el ? { role: el.role, name: el.name, labels: [el.name], leavesTo: null } : null) as T;
+          return (el ? { role: el.role, name: el.name, labels: [el.name], leavesTo: null, opensPage: false } : null) as T;
         }
+        if (code.includes('/*arrows-change*/')) return page.arrowsChange as T;
         if (code.includes('/*takes-text*/')) return page.takesText as T;
         throw new Error(`unexpected script ${code.slice(0, 40)}`);
       },
@@ -436,13 +438,13 @@ describe('assistant sessions never send', () => {
   });
   test('a control that turned into Send since get_elements is refused', async () => {
     const env = setup();
-    const { page, r } = await clickOne(env, 'Reply', (p) => (p.now = { role: 'button', name: 'Send', labels: ['Send'], leavesTo: null }));
+    const { page, r } = await clickOne(env, 'Reply', (p) => (p.now = { role: 'button', name: 'Send', labels: ['Send'], leavesTo: null, opensPage: false }));
     expect(r.text).toMatch(/won't send/i);
     expect(page.clicks).toEqual([]);
   });
   test('a control that changes while the user is being asked is not pressed', async () => {
     let page: FakePage | undefined;
-    const env = setup({ onPressAsked: () => (page!.now = { role: 'button', name: 'Pay', labels: ['Pay'], leavesTo: null }) });
+    const env = setup({ onPressAsked: () => (page!.now = { role: 'button', name: 'Pay', labels: ['Pay'], leavesTo: null, opensPage: false }) });
     const { r } = await clickOne(env, 'Archive', (p) => (page = p));
     expect(r).toEqual({ text: 'The page changed; call get_elements again.', isError: true });
     expect(page!.clicks).toEqual([]);
@@ -456,6 +458,16 @@ describe('assistant sessions never send', () => {
     expect(page.keys).toEqual([]);
     page.takesText = true;
     expect((await s.call('press', { account: 'Acme', key: 'Backspace' })).isError).toBeFalsy();
+  });
+  test('arrow keys may scroll, but not change a focused choice (a radio button, a list)', async () => {
+    const env = setup();
+    const s = env.control.session({ neverSend: true });
+    const page = await env.hostPage('t', 'main');
+    page.arrowsChange = true;
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']) expect((await s.call('press', { account: 'Acme', key })).isError, key).toBe(true);
+    expect(page.keys).toEqual([]);
+    page.arrowsChange = false;
+    expect((await s.call('press', { account: 'Acme', key: 'ArrowDown' })).isError).toBeFalsy();
   });
   test('external Claude connections keep the old behaviour', async () => {
     const env = setup();

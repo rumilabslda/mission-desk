@@ -13,7 +13,9 @@ import { SIGNATURES_FILE, signedMessage, verifyUpdate } from '../src/main/update
 
 const yaml = createRequire(import.meta.url)('js-yaml');
 const KEYS_FILE = fileURLToPath(new URL('../src/main/updates/keys.ts', import.meta.url));
-const KEY_FILE = process.env.MISSIONDESK_UPDATE_KEY || path.join(os.homedir(), '.mission-desk', 'update-key.pem');
+// MISSIONDESK_UPDATE_KEY: another place, or several to sign with (separated like PATH) while the key changes.
+const home = (p) => p.replace(/^~(?=\/)/, os.homedir());
+const KEY_FILES = (process.env.MISSIONDESK_UPDATE_KEY || '~/.mission-desk/update-key.pem').split(path.delimiter).filter(Boolean).map(home);
 const MIN = 12;
 
 const publicOf = (key) => createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64');
@@ -24,18 +26,17 @@ export function createKey(passphrase) {
   return { privatePem: privateKey.export({ type: 'pkcs8', format: 'pem', cipher: 'aes-256-cbc', passphrase }), publicKey: publicOf(privateKey) };
 }
 
-/** One signature per latest*.yml, a line each. */
-export function signUpdateFiles(ymls, privatePem, passphrase) {
-  const key = createPrivateKey({ key: privatePem, passphrase });
+/** One signature per latest*.yml and key, a line each. */
+export function signUpdateFiles(ymls, keys) {
   const infos = ymls.map((y) => yaml.load(y));
   if (new Set(infos.map((i) => i?.version)).size !== 1) throw new Error('The files are not all of the same version.');
-  return `${infos
-    .map((info) => {
-      const message = signedMessage(info);
-      if (!message) throw new Error('A file lists nothing that can be signed.');
-      return sign(null, Buffer.from(message), key).toString('base64');
-    })
-    .join('\n')}\n`;
+  const messages = infos.map(signedMessage);
+  if (messages.includes(null)) throw new Error('A file lists nothing that can be signed.');
+  const lines = keys.flatMap(({ pem, passphrase }) => {
+    const key = createPrivateKey({ key: pem, passphrase });
+    return messages.map((m) => sign(null, Buffer.from(m), key).toString('base64'));
+  });
+  return `${lines.join('\n')}\n`;
 }
 
 /** Reads a line from the terminal without showing it. */
@@ -63,6 +64,8 @@ function askHidden(question) {
 }
 
 async function newKey() {
+  const [KEY_FILE, ...others] = KEY_FILES;
+  if (others.length) throw new Error('Name one file for the new key.');
   if (fs.existsSync(KEY_FILE)) throw new Error(`There is already a key at ${KEY_FILE}. Move it away first if you really want another.`);
   const passphrase = await askHidden(`Choose a passphrase (${MIN} characters or more; it isn't shown): `);
   const key = createKey(passphrase);
@@ -85,7 +88,9 @@ async function signFolder(folder) {
     if (info.version !== version) throw new Error(`These files are for ${info.version}, but this is ${version}.`);
     for (const f of info.files) console.log(`${info.version}  ${f.url}`);
   }
-  const text = signUpdateFiles(ymls, fs.readFileSync(KEY_FILE, 'utf8'), await askHidden('Passphrase: '));
+  const keys = [];
+  for (const file of KEY_FILES) keys.push({ pem: fs.readFileSync(file, 'utf8'), passphrase: await askHidden(`Passphrase of ${path.basename(file)}: `) });
+  const text = signUpdateFiles(ymls, keys);
   if (!ymls.every((y) => verifyUpdate(yaml.load(y), text, UPDATE_KEYS))) throw new Error('The app would refuse this signature: its public key is not in src/main/updates/keys.ts.');
   const out = path.join(folder, SIGNATURES_FILE);
   fs.writeFileSync(out, text);

@@ -168,7 +168,7 @@ export const main: Translation<typeof en> = {
   'main.updates.checkFailedOther': 'Não foi possível buscar uma versão nova agora. Tente novamente mais tarde.',
   'main.updates.downloadFailed': 'Não foi possível baixar a atualização. Tente novamente em instantes.',
   'main.updates.installFailed': 'Não foi possível instalar a atualização. Baixe a versão nova no site.',
-  'main.updates.unverified': 'A versão {version} não está assinada pela Rumi Labs, então o Mission Desk não a instalou. Não a instale manualmente.',
+  'main.updates.unverified': 'A versão {version} não está assinada pela Rumi Labs, então o Mission Desk não a instalou. Antes de instalá-la manualmente, confira em {site}.',
   'main.updates.cantUpdate': 'Esta cópia do Mission Desk não consegue se atualizar sozinha. Baixe a versão mais recente no site.',
 
   // Other windows and pages.

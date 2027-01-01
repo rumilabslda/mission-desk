@@ -115,7 +115,33 @@ export function bridgeCommand(at: BridgePlace, socketPath: string, token: string
 export function claudeCodeCommand(b: BridgeCommand, platform: NodeJS.Platform): string {
   const env = Object.entries(b.env).map(([k, v]) => `-e "${k}=${v}"`).join(' ');
   const add = `claude mcp add missiondesk ${env} -- ${[b.command, ...b.args].map((x) => `"${x}"`).join(' ')}`;
-  return platform === 'win32' ? add : `claude mcp remove missiondesk 2>/dev/null; ${add}`;
+  // Two lines: PowerShell and the Command Prompt don't share a way to join commands.
+  return platform === 'win32' ? `claude mcp remove missiondesk\n${add}` : `claude mcp remove missiondesk 2>/dev/null; ${add}`;
+}
+
+const TOKEN = /^[0-9a-f]{48}$/;
+
+/** What Claude must send first on claude.sock, or '' when there's none yet. */
+export function readToken(file: string): string {
+  try {
+    const token = fs.readFileSync(file, 'utf8').trim();
+    return TOKEN.test(token) ? token : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The same, made the first time and kept, since Claude has it in its own settings. A private file, not the
+ * keychain: Claude's settings hold it readable anyway, and some Linux desktops have no keychain.
+ */
+export function keptToken(file: string): string {
+  const kept = readToken(file);
+  if (kept) return kept;
+  const token = crypto.randomBytes(24).toString('hex');
+  fs.rmSync(file, { force: true }); // so the mode applies
+  fs.writeFileSync(file, token, { mode: 0o600 });
+  return token;
 }
 
 /**

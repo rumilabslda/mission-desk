@@ -27,7 +27,7 @@ describe.skipIf(process.platform === 'win32')('md-bridge', () => {
     const server = await startSocketServer(sock, () => async () => ({ text: 'ok' }), [], 'secret');
     const b = run({ MISSIONDESK_SOCKET: sock, MISSIONDESK_TOKEN: 'secret' });
     b.child.stdin.write(initialize);
-    await vi.waitFor(() => expect(JSON.parse(b.out()).result.serverInfo.name).toBe('missiondesk'));
+    await vi.waitFor(() => expect(JSON.parse(b.out()).result.serverInfo.name).toBe('missiondesk'), 10_000); // a program just compiled can be slow to start the first time
     b.child.stdin.end();
     expect(await b.exit).toBe(0);
     await server.close();
@@ -38,7 +38,8 @@ describe.skipIf(process.platform === 'win32')('md-bridge', () => {
     const b = run({ MISSIONDESK_SOCKET: sock, MISSIONDESK_TOKEN: 'nope' });
     b.child.stdin.on('error', () => {});
     b.child.stdin.write(initialize);
-    await b.exit;
+    expect(await b.exit).toBe(1);
+    expect(b.err()).toMatch(/Connect Claude/); // or Claude would just have no tools, without a word
     expect(b.out()).toBe('');
     await server.close();
   });

@@ -4,10 +4,11 @@ import { t } from './i18n';
 /** The name people see: windows, menus, About, notifications, installers. */
 export const APP_NAME = 'Mission Desk';
 /**
- * The data folder and the keychain entry. Only released builds use the real ones: a build that doesn't
- * encrypt cookies deletes the encrypted ones it opens, signing every account out (src/main/cookie-encryption.ts).
+ * The data folder and the keychain entry. Only released builds use the real ones, and each kind has its
+ * own: a build that doesn't encrypt cookies (development) deletes the encrypted ones it opens, signing
+ * every account out (src/main/cookie-encryption.ts). `localBuild`: made by `npm run dist`.
  */
-export const dataName = (released: boolean): string => (released ? APP_NAME : `${APP_NAME} Dev`);
+export const dataName = (b: { packaged: boolean; localBuild: boolean }): string => (!b.packaged ? `${APP_NAME} Dev` : b.localBuild ? `${APP_NAME} Local` : APP_NAME);
 /**
  * The app's id: electron-builder.yml's appId and, on Windows, the AppUserModelId notifications need.
  * Installed copies only accept an update with the same id. Never change it.

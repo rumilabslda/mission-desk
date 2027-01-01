@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { bridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, isOldBridgeLaunch, startSocketServer } from '../src/main/claude/server';
+import { bridgeCommand, buildMcpServer, claudeCodeCommand, defaultSocketPath, isOldBridgeLaunch, keptToken, readToken, startSocketServer } from '../src/main/claude/server';
 import type { ToolResult } from '../src/main/claude/control';
 
 const calls: [string, Record<string, unknown>][] = [];
@@ -151,7 +151,19 @@ describe('how Claude is told to reach Mission Desk', () => {
   test('the Claude Code command replaces an older connection and quotes what it passes', () => {
     const b = { command: '/Applications/Mission Desk.app/x', args: ['/a b.js'], env: { MISSIONDESK_TOKEN: 'tok' } };
     expect(claudeCodeCommand(b, 'darwin')).toBe('claude mcp remove missiondesk 2>/dev/null; claude mcp add missiondesk -e "MISSIONDESK_TOKEN=tok" -- "/Applications/Mission Desk.app/x" "/a b.js"');
-    expect(claudeCodeCommand(b, 'win32')).toBe('claude mcp add missiondesk -e "MISSIONDESK_TOKEN=tok" -- "/Applications/Mission Desk.app/x" "/a b.js"');
+    expect(claudeCodeCommand(b, 'win32')).toBe('claude mcp remove missiondesk\nclaude mcp add missiondesk -e "MISSIONDESK_TOKEN=tok" -- "/Applications/Mission Desk.app/x" "/a b.js"');
+  });
+  test('the token is made once, kept privately, and needs no keychain (Claude keeps it in its own settings too)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-token-'));
+    const file = path.join(dir, 'claude-token');
+    expect(readToken(file)).toBe('');
+    const token = keptToken(file);
+    expect(token).toMatch(/^[0-9a-f]{48}$/);
+    expect([keptToken(file), readToken(file)]).toEqual([token, token]);
+    if (process.platform !== 'win32') expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+    fs.writeFileSync(file, 'broken');
+    expect(keptToken(file)).toMatch(/^[0-9a-f]{48}$/);
+    fs.rmSync(dir, { recursive: true });
   });
   test('a connection set up before 0.2.7 is recognised, a normal start is not', () => {
     expect(isOldBridgeLaunch([at.exe, '/Applications/Mission Desk.app/Contents/Resources/app.asar/out/main/mcp-bridge.js'])).toBe(true);

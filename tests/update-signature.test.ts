@@ -9,7 +9,7 @@ const yml = (version: string, name = `Mission-Desk-${version}-win-x64.exe`, hash
 const info = (version: string, name = `Mission-Desk-${version}-win-x64.exe`, hash = sha('a')): UpdateFiles => ({ version, files: [{ url: name, sha512: hash }] });
 
 const key = createKey('a long passphrase');
-const signed = signUpdateFiles([yml('0.2.8'), yml('0.2.8', 'Mission-Desk-linux-x86_64.AppImage', sha('b'))], key.privatePem, 'a long passphrase');
+const signed = signUpdateFiles([yml('0.2.8'), yml('0.2.8', 'Mission-Desk-linux-x86_64.AppImage', sha('b'))], [{ pem: key.privatePem, passphrase: 'a long passphrase' }]);
 
 describe('an update installs only when Rumi Labs signed it', () => {
   test('the files of each system in a signed release are accepted', () => {
@@ -38,11 +38,17 @@ describe('an update installs only when Rumi Labs signed it', () => {
 describe('the signing script', () => {
   test('the private key is kept encrypted, and a wrong passphrase signs nothing', () => {
     expect(key.privatePem).toContain('ENCRYPTED PRIVATE KEY');
-    expect(() => signUpdateFiles([yml('0.2.8')], key.privatePem, 'wrong')).toThrow();
+    expect(() => signUpdateFiles([yml('0.2.8')], [{ pem: key.privatePem, passphrase: 'wrong' }])).toThrow();
     expect(() => createKey('short')).toThrow(/12/);
   });
+  test('with an old and a new key, copies that know either one accept the update', () => {
+    const next = createKey('the next passphrase');
+    const both = signUpdateFiles([yml('0.2.8')], [{ pem: key.privatePem, passphrase: 'a long passphrase' }, { pem: next.privatePem, passphrase: 'the next passphrase' }]);
+    expect(verifyUpdate(info('0.2.8'), both, [key.publicKey])).toBe(true);
+    expect(verifyUpdate(info('0.2.8'), both, [next.publicKey])).toBe(true);
+  });
   test('files of different versions are not signed together', () => {
-    expect(() => signUpdateFiles([yml('0.2.8'), yml('0.2.7')], key.privatePem, 'a long passphrase')).toThrow(/version/);
+    expect(() => signUpdateFiles([yml('0.2.8'), yml('0.2.7')], [{ pem: key.privatePem, passphrase: 'a long passphrase' }])).toThrow(/version/);
   });
 });
 
@@ -61,9 +67,9 @@ describe('what happens when a new version appears', () => {
     expect(await run('notify', async () => true)).toEqual(['available']);
     expect(await run('notify', async () => false)).toEqual(['unverified']);
   });
-  test('the message warns, without suggesting to install it by hand', () => {
+  test('the message warns, and points to the website (the way out if the key ever changed)', () => {
     const s = nextUpdateState({ kind: 'downloading', version: '0.2.8', percent: 0 }, { type: 'unverified', version: '0.2.8' }, 'auto');
-    expect(s).toEqual({ kind: 'error', message: 'Version 0.2.8 isn’t signed by Rumi Labs, so Mission Desk didn’t install it. Don’t install it by hand.' });
+    expect(s).toEqual({ kind: 'error', message: 'Version 0.2.8 isn’t signed by Rumi Labs, so Mission Desk didn’t install it. Before installing it by hand, check missiondesk.rumilabs.pt.' });
     expect(bannerKey(s)).not.toBeNull();
   });
 });

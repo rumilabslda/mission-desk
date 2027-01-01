@@ -120,17 +120,31 @@ export function describeScript(snapshotId: number, ref: number): string {
   const labels = [...new Set([...labelsOf(el), ...(around ? labelsOf(around) : [])])].filter((l) => l && l.length <= 60);
   const link = el.closest('a[href]');
   let leavesTo = null;
+  let opensPage = false;
   if (link) {
+    const href = link.getAttribute('href').trim();
     try {
-      const to = new URL(link.getAttribute('href'), document.baseURI);
-      if (/^https?:$/.test(to.protocol) && to.host !== location.host) leavesTo = to.host;
+      const to = new URL(href, document.baseURI);
+      const web = /^https?:$/.test(to.protocol);
+      if (web && to.host !== location.host) leavesTo = to.host;
+      // "#" alone is a button; the page's own "?…" stays when only the part after "#" changes.
+      else opensPage = href !== '#' && ((href.startsWith('#') && href.length > 1) || (web && !to.search));
     } catch {
       leavesTo = '?';
     }
   }
-  return { role: roleOf(el), name: nameOf(el), labels, leavesTo };
+  return { role: roleOf(el), name: nameOf(el), labels, leavesTo, opensPage };
 })()`;
 }
+
+/** Script: whether the arrow keys (and Home, End…) would change the focused control instead of scrolling or moving in text. */
+export const ARROWS_CHANGE = `/*arrows-change*/(() => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return false;
+  if (el.tagName === 'IFRAME' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'INPUT') return /^(radio|range|number|date|time|datetime-local|month|week|color)$/i.test(el.type || '');
+  return /^(radio|radiogroup|slider|spinbutton|listbox|option|switch|menuitemradio)$/.test(el.getAttribute('role') || '');
+})()`;
 
 /** True when the element (or something inside it) has the keyboard focus. */
 export function focusScript(snapshotId: number, ref: number): string {

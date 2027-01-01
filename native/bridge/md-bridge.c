@@ -24,12 +24,15 @@ static int write_all(int fd, const char *buf, size_t len) {
   return 0;
 }
 
-static void copy(int from, int to) {
+/** Returns whether anything was copied. */
+static int copy(int from, int to) {
   char buf[65536];
+  int any = 0;
   for (;;) {
     ssize_t n = read(from, buf, sizeof buf);
     if (n < 0 && errno == EINTR) continue;
-    if (n <= 0 || write_all(to, buf, (size_t)n) != 0) return;
+    if (n <= 0 || write_all(to, buf, (size_t)n) != 0) return any;
+    any = 1;
   }
 }
 
@@ -67,6 +70,8 @@ int main(void) {
 
   pthread_t client;
   if (pthread_create(&client, NULL, from_client, &sock) != 0) return 1;
-  copy(sock, STDOUT_FILENO);
-  return 0; // Mission Desk closed the connection
+  if (copy(sock, STDOUT_FILENO)) return 0; // Mission Desk closed the connection
+  // Not a word from it: the token is missing or old.
+  fputs("Mission Desk closed the connection. Connect Claude again: Mission Desk → Connect Claude….\n", stderr);
+  return 1;
 }

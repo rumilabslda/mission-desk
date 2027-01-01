@@ -26,6 +26,8 @@ if (isOldBridgeLaunch(process.argv)) {
 
 // The dev server's address (npm run dev). In a built app it would load someone else's page as Mission Desk's own.
 if (app.isPackaged) delete process.env.ELECTRON_RENDERER_URL;
+// Chromium would write every connection's keys to that file.
+if (app.isPackaged) delete process.env.SSLKEYLOGFILE;
 
 /** Made by `npm run dist`: an unsigned build for trying things out. */
 function isLocalBuild(): boolean {
@@ -35,7 +37,9 @@ function isLocalBuild(): boolean {
     return false;
   }
 }
-const released = app.isPackaged && !isLocalBuild();
+const localBuild = isLocalBuild();
+const released = app.isPackaged && !localBuild;
+const DATA_NAME = dataName({ packaged: app.isPackaged, localBuild });
 
 const refused = released && process.platform === 'darwin' ? refusedSwitch(process.argv) : null;
 if (refused) {
@@ -45,8 +49,8 @@ if (refused) {
 
 // Electron names the data folder and the keychain entry that encrypts cookies and keys ("Mission Desk
 // Safe Storage") after app.name. Changing the name later would sign everyone out of every app. Never change it.
-app.setName(dataName(released));
-app.setPath('userData', path.join(app.getPath('appData'), dataName(released)));
+app.setName(DATA_NAME);
+app.setPath('userData', path.join(app.getPath('appData'), DATA_NAME));
 // Windows shows notifications only for an app with an id (the same as the installer's).
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 setElectronUserAgent(app.userAgentFallback);

@@ -54,7 +54,16 @@ npm run update-key
 
 It asks for a passphrase, saves the private key, encrypted, in `~/.mission-desk/update-key.pem`, and adds the public key to `src/main/updates/keys.ts`. Commit that file. The Release workflow stops if there is no key.
 
-**Keep a copy** of the key file and of the passphrase, apart from each other and away from this Mac. If they are lost, installed copies can never update again: everyone would have to download the new version by hand. If the key may have been copied, add a new one with another `MISSIONDESK_UPDATE_KEY=<path>`, release a version signed with the old one, then remove the old public key in the version after it.
+**Keep a copy** of the key file and of the passphrase, apart from each other and away from this Mac. If they are lost, installed copies can never update again: everyone would have to download the new version by hand.
+
+To change the key, make a second one and sign every release with both, for as long as copies that only know the old one may still be in use (a copy goes straight to the newest version, so one that was closed for months never sees those in between):
+
+```bash
+MISSIONDESK_UPDATE_KEY=~/.mission-desk/update-key-2.pem npm run update-key
+MISSIONDESK_UPDATE_KEY=~/.mission-desk/update-key.pem:~/.mission-desk/update-key-2.pem npm run sign-update -- <folder>
+```
+
+If the old key was **stolen**, remove its public half from `src/main/updates/keys.ts` in the next release, still sign that release with both, and say on the website that anyone on an older version should download the new one: until they have it, their copy trusts the stolen key.
 
 ## Protecting releases on GitHub
 
@@ -119,5 +128,5 @@ The `.dmg` and `.zip` files are written to `dist/`. `npm run dist` makes a quick
 Since 0.2.7 the Mac app encrypts the cookies that keep accounts signed in, with a key in the keychain (*Mission Desk Safe Storage*). **A build without that setting deletes the encrypted cookies it opens, which signs every account out.** So:
 
 - Never turn `enableCookieEncryption` off in `electron-builder.yml`, and never open 0.2.6 or older after a newer version.
-- `npm run dev` and `npm run dist` use their own data folder and keychain entry, *Mission Desk Dev*. A build from `npm run dist:mac` is a real one: it uses your real accounts.
+- `npm run dev` and `npm run dist` each use their own data folder and keychain entry, *Mission Desk Dev* and *Mission Desk Local*. A build from `npm run dist:mac` is a real one: it uses your real accounts.
 - To be able to go back while trying a release, quit Mission Desk and copy `~/Library/Application Support/Mission Desk` first. That copy holds your sign-ins: delete it afterwards.
