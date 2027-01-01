@@ -15,9 +15,11 @@ interface FakePage extends PageHandle {
   takesText: boolean;
   elements: { ref: number; role: string; name: string }[];
   scripts: string[];
+  /** What the control is now, when it changed since get_elements. */
+  now?: { role: string; name: string; labels: string[]; leavesTo: string | null } | null;
 }
 
-type Opts = { consent?: boolean | Promise<boolean>; pageError?: Error; text?: string; pageDelay?: Promise<void> };
+type Opts = { consent?: boolean | Promise<boolean>; press?: boolean; onPressAsked?: () => void; pageError?: Error; text?: string; pageDelay?: Promise<void> };
 
 function setup(opts: Opts = {}) {
   const accounts = [acct('t', 'Acme', 'act'), acct('r', 'Globex', 'read'), acct('p', 'Personal', 'off'), acct('w', 'WhatsApp', 'act', 'whatsapp')];
@@ -25,6 +27,7 @@ function setup(opts: Opts = {}) {
   const logs: string[] = [];
   const shown: string[] = [];
   let consentCalls = 0;
+  const pressAsked: string[] = [];
   const consentSignals: (AbortSignal | undefined)[] = [];
   const makePage = (): FakePage => {
     const page: FakePage = {
@@ -38,6 +41,11 @@ function setup(opts: Opts = {}) {
         if (code.includes('/*collect*/')) return page.elements as T;
         if (code.includes('/*focus*/')) return page.focused as T;
         if (code.includes('/*point*/')) return page.point as T;
+        if (code.includes('/*describe*/')) {
+          if (page.now !== undefined) return page.now as T;
+          const el = page.elements.find((e) => code.includes(`st.map.get(${e.ref})`));
+          return (el ? { role: el.role, name: el.name, labels: [el.name], leavesTo: null } : null) as T;
+        }
         if (code.includes('/*takes-text*/')) return page.takesText as T;
         throw new Error(`unexpected script ${code.slice(0, 40)}`);
       },
@@ -68,6 +76,11 @@ function setup(opts: Opts = {}) {
       consentSignals.push(signal);
       return opts.consent ?? true;
     },
+    askPress: async (_a, control) => {
+      pressAsked.push(control.name);
+      opts.onPressAsked?.();
+      return opts.press ?? true;
+    },
     log: (line) => void logs.push(line),
   };
   const current = { kind: 'main' as ViewKind };
@@ -77,7 +90,7 @@ function setup(opts: Opts = {}) {
   const setPage = (fn: typeof pageImpl): void => {
     pageImpl = fn;
   };
-  return { control, session, consent, pages, logs, shown, current, accounts, hostPage, setPage, consentCalls: () => consentCalls, consentSignals };
+  return { control, session, consent, pages, logs, shown, current, accounts, hostPage, setPage, consentCalls: () => consentCalls, consentSignals, pressAsked };
 }
 
 /** The ref numbers listed by get_elements, in order. */
@@ -398,6 +411,51 @@ describe('assistant sessions never send', () => {
     page.takesText = true;
     expect((await s.call('press', { account: 'Acme', key: 'Space' })).isError).toBeFalsy();
     expect((await s.call('press', { account: 'Acme', key: 'Tab' })).isError).toBeFalsy();
+  });
+  const clickOne = async (env: ReturnType<typeof setup>, name: string, before?: (p: FakePage) => void) => {
+    const s = env.control.session({ neverSend: true });
+    const page = await env.hostPage('t', 'main');
+    page.elements = [{ ref: 1, role: 'button', name }];
+    const [btn] = refs((await s.call('get_elements', { account: 'Acme' })).text);
+    before?.(page);
+    return { page, r: await s.call('click', { account: 'Acme', ref: btn }) };
+  };
+  test('a button with consequences is pressed only after the user agrees', async () => {
+    const yes = setup({ press: true });
+    expect((await clickOne(yes, 'Confirm')).page.clicks).toHaveLength(1);
+    expect(yes.pressAsked).toEqual(['Confirm']);
+    const no = setup({ press: false });
+    const { page, r } = await clickOne(no, 'Confirm');
+    expect(page.clicks).toEqual([]);
+    expect(r).toEqual({ text: 'The user declined pressing "Confirm" in Acme. Don\'t try it another way.', isError: true });
+  });
+  test('harmless buttons are pressed without a question', async () => {
+    const env = setup({ press: false });
+    expect((await clickOne(env, 'Reply')).page.clicks).toHaveLength(1);
+    expect(env.pressAsked).toEqual([]);
+  });
+  test('a control that turned into Send since get_elements is refused', async () => {
+    const env = setup();
+    const { page, r } = await clickOne(env, 'Reply', (p) => (p.now = { role: 'button', name: 'Send', labels: ['Send'], leavesTo: null }));
+    expect(r.text).toMatch(/won't send/i);
+    expect(page.clicks).toEqual([]);
+  });
+  test('a control that changes while the user is being asked is not pressed', async () => {
+    let page: FakePage | undefined;
+    const env = setup({ onPressAsked: () => (page!.now = { role: 'button', name: 'Pay', labels: ['Pay'], leavesTo: null }) });
+    const { r } = await clickOne(env, 'Archive', (p) => (page = p));
+    expect(r).toEqual({ text: 'The page changed; call get_elements again.', isError: true });
+    expect(page!.clicks).toEqual([]);
+  });
+  test('Delete and Backspace only work in a text field (elsewhere they can delete a message)', async () => {
+    const env = setup();
+    const s = env.control.session({ neverSend: true });
+    const page = await env.hostPage('t', 'main');
+    page.takesText = false;
+    for (const key of ['Delete', 'Backspace']) expect((await s.call('press', { account: 'Acme', key })).isError, key).toBe(true);
+    expect(page.keys).toEqual([]);
+    page.takesText = true;
+    expect((await s.call('press', { account: 'Acme', key: 'Backspace' })).isError).toBeFalsy();
   });
   test('external Claude connections keep the old behaviour', async () => {
     const env = setup();

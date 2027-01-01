@@ -139,6 +139,9 @@ export const main = {
   'main.claude.consentDetail': 'Claude will be able to click and type in this account. Stop it any time with the Stop button or ⌘.',
   'main.claude.allow': 'Allow',
   'main.claude.deny': 'Deny',
+  'main.claude.pressTitle': 'Let the assistant press “{control}” in {name}?',
+  'main.claude.pressDetail': 'Mission Desk asks before the assistant presses a button that may change, share or delete something. If you didn’t ask for this, choose Deny.',
+  'main.claude.pressDetailLink': 'This link opens another site: {site}. If you didn’t ask for this, choose Deny.',
   'main.claude.socketError': 'Could not open the connection: {error}',
 
   // Adding a skill by link (Settings → Skills).

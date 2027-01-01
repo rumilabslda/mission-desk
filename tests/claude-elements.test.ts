@@ -1,4 +1,5 @@
-import { collectScript, focusScript, formatElements, pointScript, READ_SCRIPT } from '../src/main/claude/elements';
+// @vitest-environment happy-dom
+import { collectScript, describeScript, focusScript, formatElements, pointScript, READ_SCRIPT } from '../src/main/claude/elements';
 
 test('one line per element', () => {
   expect(formatElements([{ ref: 1, role: 'button', name: 'Send' }])).toBe('[1] button "Send"');
@@ -25,7 +26,7 @@ test('empty page', () => {
 });
 
 test('the page scripts are self-contained expressions with their markers', () => {
-  for (const code of [collectScript(5), pointScript(5, 7), focusScript(5, 7), READ_SCRIPT]) {
+  for (const code of [collectScript(5), describeScript(5, 7), pointScript(5, 7), focusScript(5, 7), READ_SCRIPT]) {
     expect(() => new Function(`return ${code}`)).not.toThrow();
   }
   expect(collectScript(5)).toContain('/*collect*/');
@@ -45,4 +46,30 @@ test('clicks wait for layout, scroll instantly and check what is under the point
   expect(code).toContain("behavior: 'instant'");
   expect(code).toContain('elementFromPoint');
   expect(code).toContain("'obscured'");
+});
+
+describe('what a control is right before it is pressed', () => {
+  const describeEl = (html: string, selector: string, id = 5): unknown => {
+    document.body.innerHTML = html;
+    (window as unknown as { __wdRefs: unknown }).__wdRefs = { id: 5, map: new Map([[7, document.querySelector(selector)]]) };
+    return (0, eval)(describeScript(id, 7));
+  };
+  test('its role, name and every label on it', () => {
+    expect(describeEl('<button aria-label="Done" title="Send now">ok</button>', 'button')).toEqual({ role: 'button', name: 'Done', labels: ['Done', 'Send now', 'ok'], leavesTo: null });
+  });
+  test('the button around it counts too', () => {
+    expect(describeEl('<div role="button" aria-label="Send"><a href="/x" id="in">Go</a></div>', '#in')).toMatchObject({ name: 'Go', labels: ['Go', 'Send'] });
+  });
+  test('a link says when it leaves the site', () => {
+    expect(describeEl('<a href="https://evil.example/approve">Open</a>', 'a')).toMatchObject({ role: 'link', leavesTo: 'evil.example' });
+    expect(describeEl(`<a href="${location.origin === 'null' ? '#x' : location.origin + '/x'}">Open</a>`, 'a')).toMatchObject({ leavesTo: null });
+    expect(describeEl('<a href="https://evil.example/"><span role="button" id="in">Open</span></a>', '#in')).toMatchObject({ leavesTo: 'evil.example' });
+  });
+  test('long text inside (an email row) is not a label', () => {
+    expect((describeEl(`<div role="link" aria-label="Report">${'please send it '.repeat(10)}</div>`, 'div') as { labels: string[] }).labels).toEqual(['Report']);
+  });
+  test('gone, or from an older snapshot: null', () => {
+    expect(describeEl('<p></p>', 'button')).toBeNull();
+    expect(describeEl('<button>x</button>', 'button', 6)).toBeNull();
+  });
 });

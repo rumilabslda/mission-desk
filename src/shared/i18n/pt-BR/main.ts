@@ -139,6 +139,9 @@ export const main: Translation<typeof en> = {
   'main.claude.consentDetail': 'O Claude vai poder clicar e digitar nesta conta. Pare-o a qualquer momento com o botão Parar ou ⌘.',
   'main.claude.allow': 'Permitir',
   'main.claude.deny': 'Negar',
+  'main.claude.pressTitle': 'Deixar o assistente clicar em “{control}” em {name}?',
+  'main.claude.pressDetail': 'O Mission Desk pergunta antes de o assistente clicar em um botão que possa alterar, compartilhar ou excluir algo. Se você não pediu isso, escolha Negar.',
+  'main.claude.pressDetailLink': 'Este link abre outro site: {site}. Se você não pediu isso, escolha Negar.',
   'main.claude.socketError': 'Não foi possível abrir a conexão: {error}',
 
   // Adding a skill by link (Settings → Skills).
